@@ -2,6 +2,10 @@
 @petstore
 Feature: Petstore scenarios
 
+  @devUtils
+  Scenario: Delete all existing pets
+    Given all pets are deleted from the petstore
+
   Scenario: Get pets
     Given I have done some configuration
     When I get all pets by tag "dog" using the petstore api

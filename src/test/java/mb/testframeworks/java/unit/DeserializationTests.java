@@ -11,12 +11,17 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import mb.demos.openapi.generated.api.client.petstore.model.Pet;
+import mb.demos.openapi.generated.api.client.petstore.model.Tag;
+import mb.testframeworks.java.config.clients.PetstoreClientConfiguration;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 
 import java.time.LocalDateTime;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 public class DeserializationTests {
     public static Logger log = LoggerFactory.getLogger(DeserializationTests.class);
@@ -41,6 +46,16 @@ public class DeserializationTests {
         String json = "{\"dateTime\":\"2025-04-23T11:45:54\"}";
         MyDto dto = mapper.readValue(json, MyDto.class);
         log.info(String.valueOf(dto.getDateTime()));
+    }
+
+    @Test
+    public void testPetWithStringTagIsDeserialized() throws JsonProcessingException {
+        ObjectMapper mapper = PetstoreClientConfiguration.createLenientObjectMapper(createObjectMapper());
+
+        String json = "{\"id\":1,\"name\":\"max\",\"photoUrls\":[],\"tags\":[\"name\",{\"id\":2,\"name\":\"dog\"}]}";
+        Pet pet = mapper.readValue(json, Pet.class);
+
+        assertThat(pet.getTags()).containsExactly(new Tag().name("name"), new Tag().id(2L).name("dog"));
     }
 
     @NoArgsConstructor
