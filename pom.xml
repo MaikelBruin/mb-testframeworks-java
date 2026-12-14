@@ -313,7 +313,7 @@
             <id>integrated</id>
             <properties>
                 <maven.profile>integrated</maven.profile>
-                <cucumber.filter.tags>@all</cucumber.filter.tags>
+                <cucumber.filter.tags>@all and not @devUtils</cucumber.filter.tags>
             </properties>
         </profile>
         <profile>
@@ -321,7 +321,7 @@
             <properties>
                 <maven.profile>integrated</maven.profile>
                 <!--suppress UnresolvedMavenProperty -->
-                <cucumber.filter.tags>@petstore and not @petstore-analyzer</cucumber.filter.tags>
+                <cucumber.filter.tags>@petstore and not @petstore-analyzer and not @devUtils</cucumber.filter.tags>
             </properties>
         </profile>
         <profile>
