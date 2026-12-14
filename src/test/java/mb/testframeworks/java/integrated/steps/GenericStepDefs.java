@@ -135,6 +135,11 @@ public class GenericStepDefs {
         assertThat(testDataHolder.getPetstoreFindByTagsResponse()).isNotNull();
     }
 
+    @Then("the petstore get pets by status response should not be null")
+    public void thePetstoreGetPetsByStatusResponseShouldNotBeNull() {
+        assertThat(testDataHolder.getPetstoreFindByStatusResponse()).isNotNull();
+    }
+
     @SneakyThrows
     @Given("I added a pet rat to the pet store using the petstore api")
     public void iAddedAPetRatToThePetStoreUsingThePetstoreApi() {

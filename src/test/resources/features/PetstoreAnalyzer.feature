@@ -6,10 +6,10 @@ Feature: Petstore scenarios
   Scenario: Delete all existing pets
     Given all pets are deleted from the petstore
 
-  Scenario: Get pets
+  Scenario: Get available pets
     Given I have done some configuration
-    When I get all pets by tag "dog" using the petstore api
-    Then the petstore get pets by tag response should not be null
+    When I get all pets with status "available" using the petstore api
+    Then the petstore get pets by status response should not be null
 
 
   @petstore-analyzer
