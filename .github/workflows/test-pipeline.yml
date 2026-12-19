@@ -78,6 +78,35 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  run-integrated-tests-database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+      - name: Run database tests (embedded H2)
+        run: |
+          mvn clean test -Pintegrated-database -Dproperties.file=github
+      - name: Publish Integrated Test Report - Database
+        uses: dorny/test-reporter@v2
+        if: ${{ !cancelled() }}
+        with:
+          name: Maven Surefire Integrated Test Report - Database
+          path: target/*-reports/*.xml
+          reporter: java-junit
+      - name: Upload Allure results
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: allure-results-database
+          path: target/allure-results
+          if-no-files-found: warn
+          retention-days: 7
+
   run-integrated-tests-ui:
     runs-on: ubuntu-latest
     steps:
@@ -110,7 +139,7 @@ jobs:
   # Builds one Allure report from all test jobs and publishes it to GitHub Pages.
   # Runs on main only, and also when tests fail: a red run is exactly when you want the report.
   publish-allure-report:
-    needs: [run-unit-tests, run-integrated-tests-petstore, run-integrated-tests-ui]
+    needs: [run-unit-tests, run-integrated-tests-petstore, run-integrated-tests-database, run-integrated-tests-ui]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:

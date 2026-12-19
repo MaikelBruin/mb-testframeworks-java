@@ -4,6 +4,8 @@ import com.github.javafaker.Faker;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import mb.testframeworks.java.data.db.Customer;
+import mb.testframeworks.java.data.db.CustomerRepository;
 import mb.testframeworks.java.pages.saucedemo.CartPage;
 import mb.testframeworks.java.pages.saucedemo.CheckoutPage;
 import mb.testframeworks.java.pages.saucedemo.InventoryPage;
@@ -23,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 public class SauceDemoStepDefs {
     private final RemoteWebDriver driver;
+    private final CustomerRepository customerRepository;
     private final Faker faker = new Faker();
 
     @Value("${mb-testframeworks-java.services.saucedemo.base-url}")
@@ -37,8 +40,9 @@ public class SauceDemoStepDefs {
     private CartPage cartPage;
     private CheckoutPage checkoutPage;
 
-    public SauceDemoStepDefs(RemoteWebDriver driver) {
+    public SauceDemoStepDefs(RemoteWebDriver driver, CustomerRepository customerRepository) {
         this.driver = driver;
+        this.customerRepository = customerRepository;
     }
 
     @Given("I log in to the sauce demo shop as {string}")
@@ -90,11 +94,22 @@ public class SauceDemoStepDefs {
 
     @When("I check out with random customer details")
     public void iCheckOutWithRandomCustomerDetails() {
+        checkOut(faker.name().firstName(), faker.name().lastName(), faker.address().zipCode());
+    }
+
+    @When("I check out with the details of database customer {string}")
+    public void iCheckOutWithTheDetailsOfDatabaseCustomer(String username) {
+        Customer customer = customerRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("customer '" + username + "' not found in the test database"));
+        checkOut(customer.firstName(), customer.lastName(), customer.postalCode());
+    }
+
+    private void checkOut(String firstName, String lastName, String postalCode) {
         if (cartPage == null) {
             cartPage = inventoryPage().openCart();
         }
         checkoutPage = cartPage.checkout()
-                .enterDetails(faker.name().firstName(), faker.name().lastName(), faker.address().zipCode())
+                .enterDetails(firstName, lastName, postalCode)
                 .finish();
     }
 

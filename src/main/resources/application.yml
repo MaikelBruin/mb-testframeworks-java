@@ -17,6 +17,14 @@ mb-testframeworks-java:
     # Empty: local Chrome. Set to a Selenium Grid URL (e.g. http://localhost:4444) to run remotely.
     remote-url: ${SELENIUM_REMOTE_URL:}
 
+  # Example database. Default: embedded in-memory H2 (PostgreSQL mode) with db/schema.sql and db/data.sql.
+  # For a real database set DB_URL, DB_USERNAME, DB_PASSWORD, DB_INITIALIZE=false and add its JDBC driver to the pom.
+  database:
+    url: ${DB_URL:jdbc:h2:mem:testdb;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+    initialize: ${DB_INITIALIZE:true}
+
   services:
     petstore-v3:
       base-url: https://petstore3.swagger.io/api/v3

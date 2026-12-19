@@ -17,6 +17,7 @@ No accounts, tokens or private registries are needed: `mvn test` works straight 
 
 - **API clients generated from specs in the repo**: the [openapi-generator-maven-plugin](https://github.com/OpenAPITools/openapi-generator/tree/master/modules/openapi-generator-maven-plugin) turns every spec in `openapi/specs` into a typed Java client during the build. There are no hand-written HTTP calls, and a contract change shows up as a compile error.
 - **UI tests with page objects**: Selenium WebDriver scenarios against the [Sauce Labs demo shop](https://www.saucedemo.com), with explicit waits, one browser per scenario, headless Chrome in CI, optional Selenium Grid, and a screenshot in the report when a scenario fails.
+- **Database access**: an example database connection with Spring JDBC (`JdbcClient`), configured in `application.yml`. It runs on an embedded H2 database out of the box and can point to a real database with environment variables.
 - **Spring dependency injection**: clients, WebDriver, ObjectMapper and soft assertions are Spring beans, shared between step definitions with scenario scope.
 - **Works without configuration**: sensible defaults in `application.yml`, which you can override with environment variables or a property file.
 - **Environment-driven configuration**: Spring profiles (`tst`, `acc`) separate environment-specific settings.
@@ -65,11 +66,12 @@ src
 ├── main
 │   ├── java/mb/testframeworks/java
 │   │   ├── config          # Spring config: API clients, WebDriver, ObjectMapper, soft assertions
-│   │   ├── data            # Test data models & builders
+│   │   ├── data            # Test data models & builders, database repositories (data/db)
 │   │   ├── pages           # Page objects (BasePage + saucedemo pages)
 │   │   └── utils           # Reusable helpers
 │   └── resources
-│       └── application*.yml  # Service base URLs, timeouts, per-environment overrides
+│       ├── application*.yml  # Service base URLs, database, timeouts, per-environment overrides
+│       └── db                # Schema and example data for the embedded database
 └── test
     ├── java/mb/testframeworks/java
     │   ├── integrated
@@ -111,6 +113,9 @@ Everything has a default, so no setup is needed. To override a setting, use an e
 | `CHROME_VERSION` | `stable` | Chrome version for UI tests in CI |
 | `SELENIUM_REMOTE_URL` | *(empty)* | Selenium Grid URL; empty means a local Chrome |
 | `SAUCEDEMO_PASSWORD` | `secret_sauce` | Password of the saucedemo demo users |
+| `DB_URL` | embedded H2 (in memory) | JDBC URL of the test database |
+| `DB_USERNAME` / `DB_PASSWORD` | `sa` / *(empty)* | Database credentials |
+| `DB_INITIALIZE` | `true` | Run `db/schema.sql` and `db/data.sql` at startup; set `false` for a real database |
 
 To use another property file, pass `-Dproperties.file=<name>` (CI uses `github`).
 
@@ -122,6 +127,7 @@ To use another property file, pass `-Dproperties.file=<name>` (CI uses `github`)
 | `mvn clean test -Pintegrated` | All scenarios tagged `@all`, excluding `@devUtils` |
 | `mvn clean test -Pintegrated-petstore` | Petstore scenarios only |
 | `mvn clean test -Pintegrated-ui` | UI scenarios only (needs Chrome) |
+| `mvn clean test -Pintegrated-database` | Database scenarios only |
 | `mvn clean test -Pintegrated-custom -DTAGS="@petstore"` | Any Cucumber tag expression |
 
 Scenarios run **in parallel** (4 threads, set in `src/test/resources/junit-platform.properties`). To debug a single run sequentially, add `-Dcucumber.execution.parallel.enabled=false`.
@@ -133,6 +139,7 @@ Scenarios run **in parallel** (4 threads, set in `src/test/resources/junit-platf
 | `@all` | Part of the full regression run |
 | `@petstore` | Scenarios against the Petstore API |
 | `@saucedemo` | Scenarios against the Sauce Labs demo shop |
+| `@database` | Scenarios against the test database |
 | `@testType.ui` | UI scenarios: a screenshot is attached when they fail |
 | `@devUtils` | Utility scenarios (for example data cleanup), never run in regression |
 
@@ -172,6 +179,14 @@ Scenario: A created pet can be retrieved and deleted
 
 Shared generator settings (Jackson, Jakarta EE, Jersey 3) live in `openapi/generator/java-jersey3.yaml`, so every client is generated the same way.
 
+## Connecting to your own database
+
+1. Add the JDBC driver to `pom.xml`, for example `org.postgresql:postgresql`.
+2. Set `DB_URL` (e.g. `jdbc:postgresql://localhost:5432/mydb`), `DB_USERNAME` and `DB_PASSWORD`, and set `DB_INITIALIZE=false` so the example schema is not created there. In CI, store the password as a repository secret.
+3. Write a repository like `data/db/CustomerRepository.java`: plain SQL with named parameters through Spring's `JdbcClient`, mapped to records.
+
+The database beans are lazy, so scenarios that don't use the database never open a connection.
+
 ## Reports
 
 Allure results are written to `target/allure-results/`, so `mvn clean` clears them before every run. View the report with the Allure Maven plugin:
@@ -185,12 +200,13 @@ In CI, JUnit results are published as GitHub check runs on every pipeline run. F
 
 ## CI pipeline
 
-[`.github/workflows/test-pipeline.yml`](.github/workflows/test-pipeline.yml) runs three test jobs in parallel, followed by a publish job:
+[`.github/workflows/test-pipeline.yml`](.github/workflows/test-pipeline.yml) runs four test jobs in parallel, followed by a publish job:
 
 1. **run-unit-tests**: `mvn clean test -Punit`
 2. **run-integrated-tests-petstore**: `mvn clean test -Pintegrated-petstore`
-3. **run-integrated-tests-ui**: `mvn clean test -Pintegrated-ui` (headless Chrome)
-4. **publish-allure-report** (on `main` only, also when tests fail): merges the Allure results of all test jobs, restores history from the previous report, and deploys the report to GitHub Pages
+3. **run-integrated-tests-database**: `mvn clean test -Pintegrated-database` (embedded H2)
+4. **run-integrated-tests-ui**: `mvn clean test -Pintegrated-ui` (headless Chrome)
+5. **publish-allure-report** (on `main` only, also when tests fail): merges the Allure results of all test jobs, restores history from the previous report, and deploys the report to GitHub Pages
 
 It triggers on pushes to `main` and `feat/**`, and can be started manually (`workflow_dispatch`). A nightly scheduled run is prepared but disabled: uncomment the `schedule` trigger in the workflow to enable it. No secrets are needed. To publish the report from your own copy, set **Settings → Pages → Source** to **GitHub Actions**.
 

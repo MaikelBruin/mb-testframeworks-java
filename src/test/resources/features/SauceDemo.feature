@@ -39,3 +39,10 @@ Feature: Sauce Labs demo shop
       | Sauce Labs Fleece Jacket |
     And I check out with random customer details
     Then I should see the order confirmation "Thank you for your order!"
+
+  Scenario: A customer from the test database can complete an order
+    Given I log in to the sauce demo shop as "standard_user"
+    When I add the following products to the cart:
+      | Sauce Labs Onesie |
+    And I check out with the details of database customer "business_customer"
+    Then I should see the order confirmation "Thank you for your order!"
