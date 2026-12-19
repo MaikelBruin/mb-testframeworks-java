@@ -17,7 +17,9 @@
         <maven.compiler.target>21</maven.compiler.target>
 
         <!-- BOM versions -->
-        <allure.version>2.29.1</allure.version>
+        <allure.version>3.2.0</allure.version>
+        <!-- Allure Report (commandline) version used by allure:serve/report; same as ALLURE_VERSION in the pipeline -->
+        <allure-report.version>2.32.0</allure-report.version>
 
         <!-- spring boot versions -->
         <spring.boot.version>4.2.1</spring.boot.version>
@@ -101,7 +103,7 @@
         <!-- managed by allure bom -->
         <dependency>
             <groupId>io.qameta.allure</groupId>
-            <artifactId>allure-cucumber7-jvm</artifactId>
+            <artifactId>allure-cucumber8-jvm</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -486,7 +488,7 @@
                 <artifactId>allure-maven</artifactId>
                 <version>${allure-maven-plugin.version}</version>
                 <configuration>
-                    <reportVersion>${allure.version}</reportVersion>
+                    <reportVersion>${allure-report.version}</reportVersion>
                     <resultsDirectory>${project.build.directory}/allure-results</resultsDirectory>
                 </configuration>
             </plugin>
