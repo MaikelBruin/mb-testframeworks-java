@@ -20,6 +20,7 @@ No accounts, tokens or private registries are needed: `mvn test` works straight 
 - **Spring dependency injection**: clients, WebDriver, ObjectMapper and soft assertions are Spring beans, shared between step definitions with scenario scope.
 - **Works without configuration**: sensible defaults in `application.yml`, which you can override with environment variables or a property file.
 - **Environment-driven configuration**: Spring profiles (`tst`, `acc`) separate environment-specific settings.
+- **Parallel execution**: independent scenarios run on 4 threads, each with its own test data and browser.
 - **Tag-based test selection**: Maven profiles map to Cucumber tag expressions, so one pipeline can run focused suites.
 - **Unit-tested framework code**: the framework's own utilities (for example deserialization) have unit tests that run separately from the integration suite.
 - **CI/CD**: unit and integration suites run as separate jobs on every push to `main` and `feat/**`, and JUnit reports are published as GitHub checks.
@@ -122,6 +123,8 @@ To use another property file, pass `-Dproperties.file=<name>` (CI uses `github`)
 | `mvn clean test -Pintegrated-petstore` | Petstore scenarios only |
 | `mvn clean test -Pintegrated-ui` | UI scenarios only (needs Chrome) |
 | `mvn clean test -Pintegrated-custom -DTAGS="@petstore"` | Any Cucumber tag expression |
+
+Scenarios run **in parallel** (4 threads, set in `src/test/resources/junit-platform.properties`). To debug a single run sequentially, add `-Dcucumber.execution.parallel.enabled=false`.
 
 ### Tags
 
