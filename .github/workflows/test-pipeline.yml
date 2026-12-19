@@ -12,6 +12,9 @@ permissions:
   packages: read # download the generated clients from GitHub Packages
   checks: write # publish test reports
 
+env:
+  ALLURE_VERSION: '2.32.0'
+
 jobs:
   run-unit-tests:
     runs-on: ubuntu-latest
@@ -39,6 +42,14 @@ jobs:
           name: Maven Surefire Unit Test Report
           path: target/*-reports/*.xml
           reporter: java-junit
+      - name: Upload Allure results
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: allure-results-unit
+          path: target/allure-results
+          if-no-files-found: ignore
+          retention-days: 7
 
   run-integrated-tests-petstore:
     runs-on: ubuntu-latest
@@ -66,3 +77,81 @@ jobs:
           name: Maven Surefire Integrated Test Report - Petstore
           path: target/*-reports/*.xml
           reporter: java-junit
+      - name: Upload Allure results
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: allure-results-petstore
+          path: target/allure-results
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Builds one Allure report from all test jobs and publishes it to GitHub Pages.
+  # Runs on main only, and also when tests fail: a red run is exactly when you want the report.
+  publish-allure-report:
+    needs: [run-unit-tests, run-integrated-tests-petstore]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # deploy to GitHub Pages
+      id-token: write # verify the deployment source
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Download Allure results from all test jobs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          path: allure-results
+          merge-multiple: true
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Restore history from the previous report
+        # Keeps the trend graphs in Allure; the first run simply starts without history.
+        run: |
+          mkdir -p allure-results/history
+          for f in history history-trend duration-trend categories-trend retry-trend; do
+            curl -sfL "${{ steps.pages.outputs.base_url }}/history/$f.json" \
+              -o "allure-results/history/$f.json" || rm -f "allure-results/history/$f.json"
+          done
+
+      - name: Add CI build info to the report
+        run: |
+          cat > allure-results/executor.json <<EOF
+          {
+            "name": "GitHub Actions",
+            "type": "github",
+            "buildName": "${{ github.workflow }} #${{ github.run_number }}",
+            "buildOrder": ${{ github.run_number }},
+            "buildUrl": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+            "reportUrl": "${{ steps.pages.outputs.base_url }}/"
+          }
+          EOF
+
+      - name: Set up Java (needed by the Allure CLI)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Generate Allure report
+        run: npx --yes allure-commandline@${ALLURE_VERSION} generate allure-results --clean -o allure-report
+
+      - name: Upload report as Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Link report in job summary
+        run: echo "### 📊 [Allure report](${{ steps.deploy.outputs.page_url }})" >> "$GITHUB_STEP_SUMMARY"

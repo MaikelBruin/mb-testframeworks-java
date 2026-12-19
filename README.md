@@ -1,6 +1,7 @@
 # mb-testframeworks-java
 
 [![Test pipeline](https://github.com/MaikelBruin/mb-testframeworks-java/actions/workflows/test-pipeline.yml/badge.svg)](https://github.com/MaikelBruin/mb-testframeworks-java/actions/workflows/test-pipeline.yml)
+[![Allure report](https://img.shields.io/badge/Allure-latest%20report-orange)](https://maikelbruin.github.io/mb-testframeworks-java/)
 ![Java 21](https://img.shields.io/badge/Java-21-blue)
 ![Cucumber 7](https://img.shields.io/badge/Cucumber-7-green)
 ![Spring Boot 3](https://img.shields.io/badge/Spring%20Boot-3-brightgreen)
@@ -149,14 +150,15 @@ mvn allure:serve    # build the report and open it in your browser
 mvn allure:report   # or write a static report to target/site/allure-maven-plugin
 ```
 
-In CI, JUnit results are published as GitHub check runs on every pipeline run.
+In CI, JUnit results are published as GitHub check runs on every pipeline run. For every run on `main`, a combined Allure report of all test jobs, with trend history, is published to **[GitHub Pages](https://maikelbruin.github.io/mb-testframeworks-java/)**.
 
 ## CI pipeline
 
-[`.github/workflows/test-pipeline.yml`](.github/workflows/test-pipeline.yml) runs two jobs in parallel:
+[`.github/workflows/test-pipeline.yml`](.github/workflows/test-pipeline.yml) runs two test jobs in parallel, followed by a publish job:
 
 1. **run-unit-tests**: `mvn clean test -Punit`
 2. **run-integrated-tests-petstore**: `mvn clean test -Pintegrated-petstore`
+3. **publish-allure-report** (on `main` only, also when tests fail): merges the Allure results of both jobs, restores history from the previous report, and deploys the report to GitHub Pages
 
 It triggers on pushes to `main` and `feat/**`, and can be started manually (`workflow_dispatch`). Generated clients are downloaded from GitHub Packages using the `MB_PAT` repository secret.
 
