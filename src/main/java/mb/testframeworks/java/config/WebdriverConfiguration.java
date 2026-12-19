@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 
 import java.net.MalformedURLException;
 import java.net.URI;
+import java.util.Map;
 
 @Configuration
 public class WebdriverConfiguration {
@@ -37,6 +38,11 @@ public class WebdriverConfiguration {
         chromeOptions.setCapability("webSocketUrl", true);
         chromeOptions.addArguments("--window-size=1920,1080");
         chromeOptions.setAcceptInsecureCerts(true);
+        // No password manager popups ("save password", "password found in a data breach"): they can block the page
+        chromeOptions.setExperimentalOption("prefs", Map.of(
+                "credentials_enable_service", false,
+                "profile.password_manager_enabled", false,
+                "profile.password_manager_leak_detection", false));
         if (isCi) {
             chromeOptions.addArguments("--headless");
             chromeOptions.addArguments("--no-sandbox");

@@ -46,6 +46,11 @@ public abstract class BasePage {
         element.sendKeys(text);
     }
 
+    /** Waits until the browser has navigated to a page whose URL contains the given fragment. */
+    protected void waitForUrlContaining(String fragment) {
+        wait.until(ExpectedConditions.urlContains(fragment));
+    }
+
     protected String text(By locator) {
         return visible(locator).getText();
     }

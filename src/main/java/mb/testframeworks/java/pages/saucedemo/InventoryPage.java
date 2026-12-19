@@ -22,6 +22,12 @@ public class InventoryPage extends BasePage {
         super(driver, timeout);
     }
 
+    /** Waits for the inventory page, e.g. right after logging in. */
+    public InventoryPage waitUntilLoaded() {
+        waitForUrlContaining("/inventory.html");
+        return this;
+    }
+
     public String title() {
         return text(TITLE);
     }
