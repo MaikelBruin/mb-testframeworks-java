@@ -12,7 +12,7 @@ public class AllureLogCollector {
     public static void flushToAllure() {
         String logs = LOG_BUFFER.get().toString();
         if (!logs.isEmpty()) {
-            Allure.addAttachment("Test logs", "text/plain", logs);
+            Allure.attachment("Test logs", "text/plain", logs);
         }
         LOG_BUFFER.remove(); // clean up
     }

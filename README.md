@@ -3,8 +3,9 @@
 [![Test pipeline](https://github.com/MaikelBruin/mb-testframeworks-java/actions/workflows/test-pipeline.yml/badge.svg)](https://github.com/MaikelBruin/mb-testframeworks-java/actions/workflows/test-pipeline.yml)
 [![Allure report](https://img.shields.io/badge/Allure-latest%20report-orange)](https://maikelbruin.github.io/mb-testframeworks-java/)
 ![Java 21](https://img.shields.io/badge/Java-21-blue)
-![Cucumber 7](https://img.shields.io/badge/Cucumber-7-green)
-![Spring Boot 3](https://img.shields.io/badge/Spring%20Boot-3-brightgreen)
+![Cucumber 8](https://img.shields.io/badge/Cucumber-8-green)
+![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4-brightgreen)
+![JUnit 6](https://img.shields.io/badge/JUnit-6-blue)
 
 A **ready-to-use** test automation framework for API and UI testing, built to the same standards as production code. Clone it, drop in the OpenAPI spec of the service you want to test, and start writing scenarios. API clients are generated during the build, Cucumber and Spring are wired up, and the pipeline publishes an Allure report.
 
@@ -28,7 +29,7 @@ No accounts, tokens or private registries are needed: `mvn test` works straight 
 | Area | Tools |
 |---|---|
 | Language & build | Java 21, Maven |
-| BDD & test runner | Cucumber 7, JUnit 5 Platform Suite |
+| BDD & test runner | Cucumber 8, JUnit 6 Platform Suite |
 | DI & configuration | Spring (cucumber-spring, spring-boot-test) |
 | API | Clients generated with openapi-generator 7.15 (Jersey 3, Jackson) |
 | UI | Selenium WebDriver 4 |
