@@ -5,10 +5,6 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import lombok.SneakyThrows;
-import mb.demos.openapi.generated.api.client.petstore.analyzer.api.AvailableApi;
-import mb.demos.openapi.generated.api.client.petstore.analyzer.api.TotalsApi;
-import mb.demos.openapi.generated.api.client.petstore.analyzer.model.HasAvailableResponse;
-import mb.demos.openapi.generated.api.client.petstore.analyzer.model.TotalResponse;
 import mb.demos.openapi.generated.api.client.petstore.api.PetApi;
 import mb.demos.openapi.generated.api.client.petstore.client.ApiException;
 import mb.demos.openapi.generated.api.client.petstore.model.Pet;
@@ -18,121 +14,35 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
-import java.util.Objects;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ThreadLocalRandom;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 public class GenericStepDefs {
-    public static Logger log = LoggerFactory.getLogger(GenericStepDefs.class);
+    private static final Logger log = LoggerFactory.getLogger(GenericStepDefs.class);
+    private static final int MAX_RETRIES = 5;
+    private static final long RETRY_DELAY_MS = 2000;
 
     private final TestDataHolder testDataHolder;
     private final PetApi petApi;
-    private final TotalsApi totalsApi;
-    private final AvailableApi availableApi;
     private final ObjectMapper objectMapper;
 
-
-    public GenericStepDefs(final TestDataHolder testDataHolder, final PetApi petApi, final TotalsApi totalsApi, final AvailableApi availableApi, final ObjectMapper objectMapper) {
+    public GenericStepDefs(final TestDataHolder testDataHolder, final PetApi petApi, final ObjectMapper objectMapper) {
         this.testDataHolder = testDataHolder;
         this.petApi = petApi;
-        this.totalsApi = totalsApi;
-        this.availableApi = availableApi;
         this.objectMapper = objectMapper;
     }
 
-    @Given("I have done some configuration")
-    public void iHaveDoneSomeConfiguration() {
-        log.info("I have done some configuration");
+    @When("I get all pets with status {string} using the petstore api")
+    public void iGetAllPetsWithStatusUsingThePetstoreApi(String status) {
+        testDataHolder.setPetstoreFindByStatusResponse(withRetries("findPetsByStatus", () -> petApi.findPetsByStatus(status)));
     }
 
     @When("I get all pets by tag {string} using the petstore api")
-    public void iGetAllPetsByTagUsingThePetstoreApi(String tag) throws InterruptedException {
-        List<Pet> response = null;
-        int retries = 0;
-        int maxRetries = 5;
-        while (retries < maxRetries && response == null) {
-            try {
-                response = petApi.findPetsByTags(List.of(tag));
-            } catch (Exception e) {
-                log.warn("petstoreClient.findPetsByTag call failed with exception, retrying another {} times...", maxRetries - retries, e);
-                Thread.sleep(2000);
-                retries++;
-            }
-        }
-        testDataHolder.setPetstoreFindByTagsResponse(response);
-    }
-
-    @When("I get the total number of pets tagged {string} using the petstore analyzer api")
-    public void iGetTheTotalNumberOfPetsTaggedUsingThePetstoreAnalyzerApi(String tag) throws InterruptedException {
-        TotalResponse response = null;
-        int retries = 0;
-        int maxRetries = 5;
-        while (retries < maxRetries && response == null) {
-            try {
-                response = totalsApi.findTotalNumberOfPetsByTag(tag);
-            } catch (Exception e) {
-                log.warn("petstoreAnalyzerClient.findTotalNumberOfPetsByTag call failed with exception, retrying another {} times...", maxRetries - retries, e);
-                Thread.sleep(2000);
-                retries++;
-            }
-        }
-
-        testDataHolder.setAnalyzerGetTotalNumberOfPetsWithLabelResponse(response);
-    }
-
-    @Given("I get all pets with status {string} using the petstore api")
-    public void iGetAllPetsWithStatusUsingThePetstoreApi(String status) throws InterruptedException {
-        List<Pet> response = null;
-        int retries = 0;
-        int maxRetries = 5;
-        while (retries < maxRetries && response == null) {
-            try {
-                response = petApi.findPetsByStatus(status);
-            } catch (Exception e) {
-                log.warn("petstoreClient.findPetsByStatus call failed with exception, retrying another {} times...", maxRetries - retries, e);
-                Thread.sleep(2000);
-                retries++;
-            }
-        }
-
-        testDataHolder.setPetstoreFindByStatusResponse(response);
-    }
-
-    @When("I get the total number of available pets using the petstore analyzer api")
-    public void iGetTheTotalNumberOfAvailablePetsUsingThePetstoreAnalyzerApi() throws InterruptedException {
-        TotalResponse response = null;
-        int retries = 0;
-        int maxRetries = 5;
-        while (retries < maxRetries && response == null) {
-            try {
-                response = totalsApi.getTotalNumberOfAvailablePets();
-            } catch (Exception e) {
-                log.warn("petstoreAnalyzerClient.getTotalNumberOfAvailablePets call failed with exception, retrying another {} times...", maxRetries - retries, e);
-                Thread.sleep(2000);
-                retries++;
-            }
-        }
-
-        testDataHolder.setAnalyzerGetTotalNumberOfAvailablePetsResponse(response);
-    }
-
-    @Then("the total number of available pets from the analyzer api should be equal to the total from the petstore api")
-    public void theTotalNumberOfAvailablePetsFromTheAnalyzerApiShouldBeEqualToTheTotalFromThePetstoreApi() {
-        int expected = testDataHolder.getPetstoreFindByStatusResponse().size();
-        Integer actual = testDataHolder.getAnalyzerGetTotalNumberOfAvailablePetsResponse().getTotal();
-        assertThat(actual).isEqualTo(expected);
-    }
-
-    @Then("the total number of tagged pets from the analyzer api should be equal to the total of the petstore api")
-    public void theTotalNumberOfTaggedPetsFromTheAnalyzerApiShouldBeEqualToTheTotalOfThePetstoreApi() {
-        int expected = testDataHolder.getPetstoreFindByTagsResponse().size();
-        Integer actual = testDataHolder.getAnalyzerGetTotalNumberOfPetsWithLabelResponse().getTotal();
-        assertThat(actual).isEqualTo(expected);
-    }
-
-    @Then("the petstore get pets by tag response should not be null")
-    public void thePetstoreGetPetsByTagResponseShouldNotBeNull() {
-        assertThat(testDataHolder.getPetstoreFindByTagsResponse()).isNotNull();
+    public void iGetAllPetsByTagUsingThePetstoreApi(String tag) {
+        testDataHolder.setPetstoreFindByTagsResponse(withRetries("findPetsByTags", () -> petApi.findPetsByTags(List.of(tag))));
     }
 
     @Then("the petstore get pets by status response should not be null")
@@ -140,63 +50,77 @@ public class GenericStepDefs {
         assertThat(testDataHolder.getPetstoreFindByStatusResponse()).isNotNull();
     }
 
+    @Then("the petstore get pets by tag response should not be null")
+    public void thePetstoreGetPetsByTagResponseShouldNotBeNull() {
+        assertThat(testDataHolder.getPetstoreFindByTagsResponse()).isNotNull();
+    }
+
+    @Then("every pet in the response should have status {string}")
+    public void everyPetInTheResponseShouldHaveStatus(String status) {
+        assertThat(testDataHolder.getPetstoreFindByStatusResponse())
+                .isNotEmpty()
+                .allSatisfy(pet -> assertThat(pet.getStatus()).isEqualTo(Pet.StatusEnum.fromValue(status)));
+    }
+
     @SneakyThrows
-    @Given("I added a pet rat to the pet store using the petstore api")
-    public void iAddedAPetRatToThePetStoreUsingThePetstoreApi() {
-        Pet pet = new Pet();
-        pet.setId(121111L);
-        pet.setName("Ratjetoe");
-        pet.setStatus(Pet.StatusEnum.AVAILABLE);
-        pet.setTags(List.of(new Tag().id(1L).name("rat"), new Tag().id(2L).name("rats")));
+    @Given("I added a pet named {string} with tag {string} using the petstore api")
+    public void iAddedAPetNamedWithTagUsingThePetstoreApi(String name, String tag) {
+        // The public petstore is shared by everyone: use a random id to avoid clashing with other users' data
+        Pet pet = new Pet()
+                .id(ThreadLocalRandom.current().nextLong(1_000_000_000L, 9_000_000_000L))
+                .name(name)
+                .status(Pet.StatusEnum.AVAILABLE)
+                .tags(List.of(new Tag().id(1L).name(tag)));
         log.info("adding pet with body '{}'", objectMapper.writeValueAsString(pet));
-        petApi.addPet(pet);
-        Thread.sleep(2000);
+        testDataHolder.setCreatedPet(withRetries("addPet", () -> petApi.addPet(pet)));
     }
 
-    @SneakyThrows
-    @When("I check if there are any rats available using the petstore analyzer api")
-    public void iCheckIfThereAreAnyRatsAvailableUsingThePetstoreAnalyzerApi() {
-        HasAvailableResponse response = availableApi.getHasAvailableRats();
-        testDataHolder.setHasAvailableRatsResponse(response);
+    @When("I get the created pet by id using the petstore api")
+    public void iGetTheCreatedPetByIdUsingThePetstoreApi() {
+        long id = testDataHolder.getCreatedPet().getId();
+        testDataHolder.setPetstoreGetPetByIdResponse(withRetries("getPetById", () -> petApi.getPetById(id)));
     }
 
-    @Then("the petstore analyzer should return {string}")
-    public void thePetstoreAnalyzerShouldReturn(String expectedString) {
-        boolean expected = Boolean.parseBoolean(expectedString);
-        assertThat(testDataHolder.getHasAvailableRatsResponse()).isNotNull();
-        assertThat(testDataHolder.getHasAvailableRatsResponse().getHasAvailable()).isEqualTo(expected);
+    @Then("the retrieved pet should be equal to the created pet")
+    public void theRetrievedPetShouldBeEqualToTheCreatedPet() {
+        assertThat(testDataHolder.getPetstoreGetPetByIdResponse())
+                .usingRecursiveComparison()
+                .comparingOnlyFields("id", "name", "status", "tags")
+                .isEqualTo(testDataHolder.getCreatedPet());
     }
 
-    @SneakyThrows
-    @Given("I deleted all pet rats from the pet store using the petstore api")
-    public void iDeletedAllPetRatsFromThePetStoreUsingThePetstoreApi() {
-        List<Pet> rats = petApi.findPetsByTags(List.of("rat", "rats"));
-        rats
-            .stream()
-            .filter(pet -> pet.getId() != null)
-            .forEach(pet -> {
-                try {
-                    petApi.deletePet(pet.getId(), null);
-                } catch (ApiException e) {
-                    throw new RuntimeException(e);
-                }
-            });
-        Thread.sleep(2000);
-    }
-
-    @Given("all pets are deleted from the petstore")
-    public void allPetsAreDeletedFromThePetstore() throws ApiException {
-        List<Pet> allPets = petApi.findPetsByStatus("available");
-        List<Pet> pending = petApi.findPetsByStatus("pending");
-        List<Pet> sold = petApi.findPetsByStatus("sold");
-        allPets.addAll(pending);
-        allPets.addAll(sold);
-        allPets.forEach(pet -> {
-            try {
-                petApi.deletePet(Objects.requireNonNull(pet.getId()), null);
-            } catch (ApiException e) {
-                throw new RuntimeException(e);
-            }
+    @When("I delete the created pet using the petstore api")
+    public void iDeleteTheCreatedPetUsingThePetstoreApi() {
+        long id = testDataHolder.getCreatedPet().getId();
+        withRetries("deletePet", () -> {
+            petApi.deletePet(id, null);
+            return true;
         });
+    }
+
+    @Then("getting the created pet by id should return status code {int}")
+    public void gettingTheCreatedPetByIdShouldReturnStatusCode(int expectedStatusCode) {
+        long id = testDataHolder.getCreatedPet().getId();
+        Throwable thrown = catchThrowable(() -> petApi.getPetById(id));
+        assertThat(thrown).as("expected an ApiException for pet %s", id).isInstanceOf(ApiException.class);
+        assertThat(((ApiException) thrown).getCode()).isEqualTo(expectedStatusCode);
+    }
+
+    /**
+     * The public petstore is a shared demo service that fails now and then. Retry a call a few times before failing.
+     */
+    @SneakyThrows
+    private <T> T withRetries(String description, Callable<T> call) {
+        Exception lastException = null;
+        for (int attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+            try {
+                return call.call();
+            } catch (Exception e) {
+                lastException = e;
+                log.warn("{} failed (attempt {}/{}), retrying in {} ms...", description, attempt, MAX_RETRIES, RETRY_DELAY_MS, e);
+                Thread.sleep(RETRY_DELAY_MS);
+            }
+        }
+        throw lastException;
     }
 }

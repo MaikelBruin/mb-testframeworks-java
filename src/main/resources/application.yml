@@ -1,9 +1,9 @@
 spring:
   config:
-    import: file:properties/@properties.file@.properties
+    # Optional: values in this file override the defaults below (e.g. secrets, CI settings)
+    import: optional:file:properties/@properties.file@.properties
   profiles:
-    active: ${TEST_ENV}
-    default: tst
+    active: ${TEST_ENV:tst}
 
 logging:
   config: classpath:logback-spring.xml
@@ -11,14 +11,11 @@ logging:
     mb.testframeworks: info
 
 mb-testframeworks-java:
-  is-ci: ${IS_CI}
+  is-ci: ${IS_CI:false}
   webdriver:
-    chromeVersion: ${CHROME_VERSION}
+    chromeVersion: ${CHROME_VERSION:stable}
 
   services:
     petstore-v3:
       base-url: https://petstore3.swagger.io/api/v3
-      connection-timeout: 20000
-    petstore-analyzer-v1:
-      base-url: http://localhost:8080
       connection-timeout: 20000
