@@ -142,10 +142,11 @@ Scenario Outline: Petstore analyzer should correctly count number of pets labele
 
 ## Reports
 
-Allure results are written to `allure-results/`. To view them with the [Allure CLI](https://allurereport.org/docs/install/):
+Allure results are written to `target/allure-results/`, so `mvn clean` clears them before every run. View the report with the Allure Maven plugin:
 
 ```bash
-allure serve allure-results
+mvn allure:serve    # build the report and open it in your browser
+mvn allure:report   # or write a static report to target/site/allure-maven-plugin
 ```
 
 In CI, JUnit results are published as GitHub check runs on every pipeline run.
