@@ -210,6 +210,10 @@ In CI, JUnit results are published as GitHub check runs on every pipeline run. F
 
 It triggers on pushes to `main` and `feat/**`, and can be started manually (`workflow_dispatch`). A nightly scheduled run is prepared but disabled: uncomment the `schedule` trigger in the workflow to enable it. No secrets are needed. To publish the report from your own copy, set **Settings → Pages → Source** to **GitHub Actions**.
 
+## Roadmap
+
+The next features are listed in [TODO.md](TODO.md).
+
 ## License
 
 See [LICENSE](LICENSE).
