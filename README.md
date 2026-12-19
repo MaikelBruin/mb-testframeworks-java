@@ -25,6 +25,20 @@ No accounts, tokens or private registries are needed: `mvn test` works straight 
 - **CI/CD**: unit and integration suites run as separate jobs on every push to `main` and `feat/**`, and JUnit reports are published as GitHub checks.
 - **Reporting**: Allure report with trend history, published to GitHub Pages.
 
+## Test strategy
+
+The goal of this framework is **valuable feedback about the quality of the systems under test (SUTs), fast**. These principles guide what we automate and how.
+
+1. **Fast, valuable feedback.** Tests run on every push and give an answer within minutes. A failure points to a real problem in the SUT and shows what went wrong, with clear assertion messages, logs and screenshots in the Allure report.
+2. **Complementary, not duplicate.** This framework adds to the tests that already exist, such as unit and component tests in the SUT's own repository. It covers what those can't: integration between services, contracts at the API boundary, and the most important end-to-end user journeys. If a lower-level test already covers a behaviour, we don't test it again here.
+3. **Test at the lowest level that gives confidence.** API tests are preferred over UI tests because they are faster and more stable. UI tests are kept for critical user journeys and for what only a browser can show.
+4. **Risk-based.** What we test, and how deeply, depends on the impact and likelihood of a failure. Not every path needs an automated test; exploratory testing covers what is hard to automate.
+5. **Stable or fixed.** A flaky test is a bug and gets fixed or removed right away, never ignored or re-run until it turns green. Tests wait for conditions instead of sleeping. The only retries are on calls to unstable external demo services, never on assertions.
+6. **Single purpose.** Each scenario checks one behaviour, and its name says which. When it fails, it is immediately clear what broke.
+7. **Independent.** Scenarios create their own test data, clean up after themselves, and don't depend on order or on each other, so they can run in any order and in parallel.
+8. **Readable as documentation.** Scenarios describe behaviour in business language (what, not how). The implementation details live in step definitions, API clients and page objects.
+9. **Maintained like production code.** Code reviews, CI on every change, up-to-date dependencies, and clients generated from the API contract, so a contract change shows up as a compile error instead of a failing test.
+
 ## Tech stack
 
 | Area | Tools |
