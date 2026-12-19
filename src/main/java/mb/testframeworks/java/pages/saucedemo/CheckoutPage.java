@@ -17,6 +17,7 @@ public class CheckoutPage extends BasePage {
 
     public CheckoutPage(WebDriver driver, Duration timeout) {
         super(driver, timeout);
+        waitForUrlContaining("/checkout-step-one.html");
     }
 
     public CheckoutPage enterDetails(String firstName, String lastName, String postalCode) {
@@ -24,11 +25,13 @@ public class CheckoutPage extends BasePage {
         type(LAST_NAME, lastName);
         type(POSTAL_CODE, postalCode);
         click(CONTINUE);
+        waitForUrlContaining("/checkout-step-two.html");
         return this;
     }
 
     public CheckoutPage finish() {
         click(FINISH);
+        waitForUrlContaining("/checkout-complete.html");
         return this;
     }
 

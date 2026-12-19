@@ -14,6 +14,8 @@ public class CartPage extends BasePage {
 
     public CartPage(WebDriver driver, Duration timeout) {
         super(driver, timeout);
+        // the cart and inventory pages share locators: make sure the navigation has happened
+        waitForUrlContaining("/cart.html");
     }
 
     public List<String> itemNames() {

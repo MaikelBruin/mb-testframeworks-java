@@ -108,7 +108,7 @@ public class SauceDemoStepDefs {
     }
 
     private InventoryPage inventoryPage() {
-        return new InventoryPage(driver, timeout());
+        return new InventoryPage(driver, timeout()).waitUntilLoaded();
     }
 
     private Duration timeout() {
