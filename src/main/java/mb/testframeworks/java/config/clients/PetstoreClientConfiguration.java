@@ -7,7 +7,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.deser.DeserializationProblemHandler;
 import com.fasterxml.jackson.databind.deser.ValueInstantiator;
 import mb.demos.openapi.generated.api.client.petstore.api.PetApi;
-import mb.demos.openapi.generated.api.client.petstore.api.PetApiClient;
 import mb.demos.openapi.generated.api.client.petstore.client.ApiClient;
 import mb.demos.openapi.generated.api.client.petstore.model.Tag;
 import mb.testframeworks.java.utils.JerseyRequestFilter;
@@ -35,7 +34,7 @@ public class PetstoreClientConfiguration {
 
     @Bean
     public PetApi petApi(ObjectMapper objectMapper) {
-        return new PetApiClient(createApiClient(objectMapper));
+        return new PetApi(createApiClient(objectMapper));
     }
 
     /**

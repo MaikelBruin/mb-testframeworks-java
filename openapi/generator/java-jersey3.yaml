@@ -1,7 +1,8 @@
 # Shared OpenAPI Generator configuration for all API clients in this project.
 # Used by the openapi-generator-maven-plugin in pom.xml (configurationFile).
 # Same settings as the clients published by mb-pipelines-openapi-generator.
-# The template directory, spec, packages and output are set per client in pom.xml.
+# The spec, packages and output are set per client in pom.xml.
+# Uses the generator's built-in templates.
 generatorName: java
 apiNameSuffix: api
 
@@ -23,16 +24,3 @@ additionalProperties:
   library: jersey3
   dateLibrary: java
   legacyDiscriminatorBehavior: true
-files:
-  api_client.mustache:
-    templateType: API
-    destinationFilename: Client.java
-  api_mock.mustache:
-    templateType: API
-    destinationFilename: MockProvider.java
-  api_mock_configuration.mustache:
-    templateType: API
-    destinationFilename: MockConfiguration.java
-  api_response_examples.mustache:
-    templateType: API
-    destinationFilename: ResponseExamples.java

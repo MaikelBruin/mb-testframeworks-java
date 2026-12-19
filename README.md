@@ -44,8 +44,7 @@ No accounts, tokens or private registries are needed: `mvn test` works straight 
 openapi
 ├── specs                   # OpenAPI specs: one generated client per spec
 └── generator
-    ├── java-jersey3.yaml   # Shared generator settings for all clients
-    └── templates/jersey3   # Custom templates (Api interface + Client, mock providers)
+    └── java-jersey3.yaml   # Shared generator settings for all clients
 src
 ├── main
 │   ├── java/mb/testframeworks/java
@@ -143,11 +142,11 @@ Scenario: A created pet can be retrieved and deleted
        </configuration>
    </execution>
    ```
-3. **Build**: `mvn compile` generates `OrdersApi` (interface) and `OrdersApiClient` (implementation), with models.
+3. **Build**: `mvn compile` generates the `OrdersApi` client class, with models.
 4. **Wire it up**: copy `config/clients/PetstoreClientConfiguration.java`, then add the base URL to `application.yml` under `mb-testframeworks-java.services`.
 5. **Write scenarios**: inject the API interface into your step definitions and add a feature file.
 
-Shared generator settings (Jackson, Jakarta EE, Jersey 3, custom templates) live in `openapi/generator/java-jersey3.yaml`, so every client is generated the same way.
+Shared generator settings (Jackson, Jakarta EE, Jersey 3) live in `openapi/generator/java-jersey3.yaml`, so every client is generated the same way.
 
 ## Reports
 

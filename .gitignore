@@ -2,3 +2,4 @@
 /target/
 /properties/secret.properties
 /allure-results/
+*.iml
