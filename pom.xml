@@ -425,6 +425,9 @@
                 <artifactId>openapi-generator-maven-plugin</artifactId>
                 <version>${openapi-generator.version}</version>
                 <configuration>
+                    <!-- the plugin requires generatorName here, even though the config file sets it too -->
+                    <generatorName>java</generatorName>
+                    <library>jersey3</library>
                     <configurationFile>${project.basedir}/openapi/generator/java-jersey3.yaml</configurationFile>
                     <templateDirectory>${project.basedir}/openapi/generator/templates/jersey3</templateDirectory>
                     <generateApiTests>false</generateApiTests>
