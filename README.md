@@ -189,7 +189,7 @@ In CI, JUnit results are published as GitHub check runs on every pipeline run. F
 3. **run-integrated-tests-ui**: `mvn clean test -Pintegrated-ui` (headless Chrome)
 4. **publish-allure-report** (on `main` only, also when tests fail): merges the Allure results of all test jobs, restores history from the previous report, and deploys the report to GitHub Pages
 
-It triggers on pushes to `main` and `feat/**`, and can be started manually (`workflow_dispatch`). No secrets are needed. To publish the report from your own copy, set **Settings → Pages → Source** to **GitHub Actions**.
+It triggers on pushes to `main` and `feat/**`, and can be started manually (`workflow_dispatch`). A nightly scheduled run is prepared but disabled: uncomment the `schedule` trigger in the workflow to enable it. No secrets are needed. To publish the report from your own copy, set **Settings → Pages → Source** to **GitHub Actions**.
 
 ## License
 
