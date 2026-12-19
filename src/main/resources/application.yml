@@ -14,8 +14,16 @@ mb-testframeworks-java:
   is-ci: ${IS_CI:false}
   webdriver:
     chromeVersion: ${CHROME_VERSION:stable}
+    # Empty: local Chrome. Set to a Selenium Grid URL (e.g. http://localhost:4444) to run remotely.
+    remote-url: ${SELENIUM_REMOTE_URL:}
 
   services:
     petstore-v3:
       base-url: https://petstore3.swagger.io/api/v3
       connection-timeout: 20000
+    # Sauce Labs demo web shop, used by the example UI scenarios
+    saucedemo:
+      base-url: https://www.saucedemo.com
+      # The public password of all saucedemo demo users; override with SAUCEDEMO_PASSWORD
+      password: ${SAUCEDEMO_PASSWORD:secret_sauce}
+      timeout-seconds: 10

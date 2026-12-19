@@ -16,6 +16,7 @@ No accounts, tokens or private registries are needed: `mvn test` works straight 
 ## Highlights
 
 - **API clients generated from specs in the repo**: the [openapi-generator-maven-plugin](https://github.com/OpenAPITools/openapi-generator/tree/master/modules/openapi-generator-maven-plugin) turns every spec in `openapi/specs` into a typed Java client during the build. There are no hand-written HTTP calls, and a contract change shows up as a compile error.
+- **UI tests with page objects**: Selenium WebDriver scenarios against the [Sauce Labs demo shop](https://www.saucedemo.com), with explicit waits, one browser per scenario, headless Chrome in CI, optional Selenium Grid, and a screenshot in the report when a scenario fails.
 - **Spring dependency injection**: clients, WebDriver, ObjectMapper and soft assertions are Spring beans, shared between step definitions with scenario scope.
 - **Works without configuration**: sensible defaults in `application.yml`, which you can override with environment variables or a property file.
 - **Environment-driven configuration**: Spring profiles (`tst`, `acc`) separate environment-specific settings.
@@ -50,6 +51,7 @@ src
 │   ├── java/mb/testframeworks/java
 │   │   ├── config          # Spring config: API clients, WebDriver, ObjectMapper, soft assertions
 │   │   ├── data            # Test data models & builders
+│   │   ├── pages           # Page objects (BasePage + saucedemo pages)
 │   │   └── utils           # Reusable helpers
 │   └── resources
 │       └── application*.yml  # Service base URLs, timeouts, per-environment overrides
@@ -92,6 +94,8 @@ Everything has a default, so no setup is needed. To override a setting, use an e
 | `TEST_ENV` | `tst` | Spring profile, selects `application-<env>.yml` |
 | `IS_CI` | `false` | Runs the browser headless when `true` |
 | `CHROME_VERSION` | `stable` | Chrome version for UI tests in CI |
+| `SELENIUM_REMOTE_URL` | *(empty)* | Selenium Grid URL; empty means a local Chrome |
+| `SAUCEDEMO_PASSWORD` | `secret_sauce` | Password of the saucedemo demo users |
 
 To use another property file, pass `-Dproperties.file=<name>` (CI uses `github`).
 
@@ -102,6 +106,7 @@ To use another property file, pass `-Dproperties.file=<name>` (CI uses `github`)
 | `mvn clean test -Punit` | Unit tests for the framework itself |
 | `mvn clean test -Pintegrated` | All scenarios tagged `@all`, excluding `@devUtils` |
 | `mvn clean test -Pintegrated-petstore` | Petstore scenarios only |
+| `mvn clean test -Pintegrated-ui` | UI scenarios only (needs Chrome) |
 | `mvn clean test -Pintegrated-custom -DTAGS="@petstore"` | Any Cucumber tag expression |
 
 ### Tags
@@ -110,6 +115,8 @@ To use another property file, pass `-Dproperties.file=<name>` (CI uses `github`)
 |---|---|
 | `@all` | Part of the full regression run |
 | `@petstore` | Scenarios against the Petstore API |
+| `@saucedemo` | Scenarios against the Sauce Labs demo shop |
+| `@testType.ui` | UI scenarios: a screenshot is attached when they fail |
 | `@devUtils` | Utility scenarios (for example data cleanup), never run in regression |
 
 ### Example scenario
@@ -161,11 +168,12 @@ In CI, JUnit results are published as GitHub check runs on every pipeline run. F
 
 ## CI pipeline
 
-[`.github/workflows/test-pipeline.yml`](.github/workflows/test-pipeline.yml) runs two test jobs in parallel, followed by a publish job:
+[`.github/workflows/test-pipeline.yml`](.github/workflows/test-pipeline.yml) runs three test jobs in parallel, followed by a publish job:
 
 1. **run-unit-tests**: `mvn clean test -Punit`
 2. **run-integrated-tests-petstore**: `mvn clean test -Pintegrated-petstore`
-3. **publish-allure-report** (on `main` only, also when tests fail): merges the Allure results of both jobs, restores history from the previous report, and deploys the report to GitHub Pages
+3. **run-integrated-tests-ui**: `mvn clean test -Pintegrated-ui` (headless Chrome)
+4. **publish-allure-report** (on `main` only, also when tests fail): merges the Allure results of all test jobs, restores history from the previous report, and deploys the report to GitHub Pages
 
 It triggers on pushes to `main` and `feat/**`, and can be started manually (`workflow_dispatch`). No secrets are needed. To publish the report from your own copy, set **Settings → Pages → Source** to **GitHub Actions**.
 

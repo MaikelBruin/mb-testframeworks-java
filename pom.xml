@@ -350,6 +350,14 @@
             </properties>
         </profile>
         <profile>
+            <id>integrated-ui</id>
+            <properties>
+                <maven.profile>integrated</maven.profile>
+                <!--suppress UnresolvedMavenProperty -->
+                <cucumber.filter.tags>@testType.ui and not @devUtils</cucumber.filter.tags>
+            </properties>
+        </profile>
+        <profile>
             <id>integrated-custom</id>
             <properties>
                 <maven.profile>custom</maven.profile>
