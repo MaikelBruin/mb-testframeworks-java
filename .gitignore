@@ -3,3 +3,4 @@
 /properties/secret.properties
 /allure-results/
 *.iml
+/test-output/
