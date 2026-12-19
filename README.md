@@ -6,17 +6,22 @@
 ![Cucumber 7](https://img.shields.io/badge/Cucumber-7-green)
 ![Spring Boot 3](https://img.shields.io/badge/Spring%20Boot-3-brightgreen)
 
-A reference test automation framework for API and UI testing, built to the same standards as production code. It shows how to structure a BDD test suite with **Cucumber + Spring**, call services through **generated OpenAPI clients**, and run everything in a **GitHub Actions pipeline** with published reports.
+A **ready-to-use** test automation framework for API and UI testing, built to the same standards as production code. Clone it, drop in the OpenAPI spec of the service you want to test, and start writing scenarios. API clients are generated during the build, Cucumber and Spring are wired up, and the pipeline publishes an Allure report.
+
+No accounts, tokens or private registries are needed: `mvn test` works straight after cloning.
+
+> Looking for the showcase version, with extra demo services and a comparison of generated vs. hand-written clients? See [mb-demo-testframework-java](https://github.com/MaikelBruin/mb-demo-testframework-java).
 
 ## Highlights
 
-- **Generated API clients**: REST clients are generated from OpenAPI specs in [mb-pipelines-openapi-generator](https://github.com/MaikelBruin/mb-pipelines-openapi-generator) and consumed as versioned Maven artifacts from GitHub Packages. There are no hand-written HTTP calls, and a contract change shows up as a compile error.
+- **API clients generated from specs in the repo**: the [openapi-generator-maven-plugin](https://github.com/OpenAPITools/openapi-generator/tree/master/modules/openapi-generator-maven-plugin) turns every spec in `openapi/specs` into a typed Java client during the build. There are no hand-written HTTP calls, and a contract change shows up as a compile error.
 - **Spring dependency injection**: clients, WebDriver, ObjectMapper and soft assertions are Spring beans, shared between step definitions with scenario scope.
-- **Environment-driven configuration**: Spring profiles (`tst`, `acc`) and property files separate local, CI and environment-specific settings.
+- **Works without configuration**: sensible defaults in `application.yml`, which you can override with environment variables or a property file.
+- **Environment-driven configuration**: Spring profiles (`tst`, `acc`) separate environment-specific settings.
 - **Tag-based test selection**: Maven profiles map to Cucumber tag expressions, so one pipeline can run focused suites.
 - **Unit-tested framework code**: the framework's own utilities (for example deserialization) have unit tests that run separately from the integration suite.
 - **CI/CD**: unit and integration suites run as separate jobs on every push to `main` and `feat/**`, and JUnit reports are published as GitHub checks.
-- **Reporting**: Allure results for Cucumber and JUnit.
+- **Reporting**: Allure report with trend history, published to GitHub Pages.
 
 ## Tech stack
 
@@ -25,16 +30,21 @@ A reference test automation framework for API and UI testing, built to the same 
 | Language & build | Java 21, Maven |
 | BDD & test runner | Cucumber 7, JUnit 5 Platform Suite |
 | DI & configuration | Spring (cucumber-spring, spring-boot-test) |
-| API | OpenAPI-generated clients (Jersey 3, Jackson) |
+| API | Clients generated with openapi-generator 7.15 (Jersey 3, Jackson) |
 | UI | Selenium WebDriver 4 |
 | Assertions | AssertJ (incl. soft assertions) |
 | Test data | JavaFaker |
 | Reporting | Allure, dorny/test-reporter |
-| CI | GitHub Actions |
+| CI | GitHub Actions, GitHub Pages |
 
 ## Project structure
 
 ```
+openapi
+├── specs                   # OpenAPI specs: one generated client per spec
+└── generator
+    ├── java-jersey3.yaml   # Shared generator settings for all clients
+    └── templates/jersey3   # Custom templates (Api interface + Client, mock providers)
 src
 ├── main
 │   ├── java/mb/testframeworks/java
@@ -53,15 +63,8 @@ src
     │   └── unit            # Unit tests for framework code
     └── resources
         └── features        # Gherkin feature files
-properties/                 # Property files per run context (github.properties for CI)
+properties/                 # Optional property files per run context (github.properties for CI)
 ```
-
-## Systems under test
-
-| Service | Default URL | Notes |
-|---|---|---|
-| Swagger Petstore v3 | `https://petstore3.swagger.io/api/v3` | Public demo API |
-| Petstore Analyzer v1 | `http://localhost:8080` | Run [mb-demo-applications-petstore-analyzer](https://github.com/MaikelBruin/mb-demo-applications-petstore-analyzer) locally for `@petstore-analyzer` scenarios |
 
 ## Getting started
 
@@ -70,41 +73,27 @@ properties/                 # Property files per run context (github.properties 
 - JDK 21
 - Maven 3.9+
 - Chrome (for UI scenarios)
-- A GitHub personal access token with `read:packages` scope, to download the generated clients from GitHub Packages
 - Recommended IntelliJ plugins: *Cucumber for Java*, *Gherkin* (JetBrains)
 
-### 1. Configure GitHub Packages access
-
-Add a server entry to `~/.m2/settings.xml` whose `id` matches the repository id in the `pom.xml`:
-
-```xml
-<settings>
-  <servers>
-    <server>
-      <id>github</id>
-      <username>YOUR_GITHUB_USERNAME</username>
-      <password>YOUR_PAT_WITH_READ_PACKAGES</password>
-    </server>
-  </servers>
-</settings>
-```
-
-### 2. Create local properties
-
-By default the build reads `properties/secret.properties`. This file is git-ignored, so it is safe for local secrets. Create it with at least:
-
-```properties
-IS_CI=false
-CHROME_VERSION=stable
-```
-
-CI uses `properties/github.properties` instead (`-Dproperties.file=github`).
-
-### 3. Build
+### Build
 
 ```bash
 mvn clean compile test-compile
 ```
+
+This also generates the API clients into `target/generated-sources/openapi`. In IntelliJ, run *Maven → Generate Sources and Update Folders* once, so the generated code is picked up.
+
+### Configuration
+
+Everything has a default, so no setup is needed. To override a setting, use an environment variable or put it in `properties/secret.properties`. That file is git-ignored, so it is safe for local secrets.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TEST_ENV` | `tst` | Spring profile, selects `application-<env>.yml` |
+| `IS_CI` | `false` | Runs the browser headless when `true` |
+| `CHROME_VERSION` | `stable` | Chrome version for UI tests in CI |
+
+To use another property file, pass `-Dproperties.file=<name>` (CI uses `github`).
 
 ## Running tests
 
@@ -112,10 +101,8 @@ mvn clean compile test-compile
 |---|---|
 | `mvn clean test -Punit` | Unit tests for the framework itself |
 | `mvn clean test -Pintegrated` | All scenarios tagged `@all`, excluding `@devUtils` |
-| `mvn clean test -Pintegrated-petstore` | Petstore scenarios only (no local analyzer needed) |
-| `mvn clean test -Pintegrated-custom -DTAGS="@petstore-analyzer"` | Any Cucumber tag expression |
-
-Select a target environment with the `TEST_ENV` environment variable (`tst` by default, or `acc`).
+| `mvn clean test -Pintegrated-petstore` | Petstore scenarios only |
+| `mvn clean test -Pintegrated-custom -DTAGS="@petstore"` | Any Cucumber tag expression |
 
 ### Tags
 
@@ -123,23 +110,43 @@ Select a target environment with the `TEST_ENV` environment variable (`tst` by d
 |---|---|
 | `@all` | Part of the full regression run |
 | `@petstore` | Scenarios against the Petstore API |
-| `@petstore-analyzer` | Scenarios that also need the Petstore Analyzer service |
 | `@devUtils` | Utility scenarios (for example data cleanup), never run in regression |
 
 ### Example scenario
 
 ```gherkin
-@petstore-analyzer
-Scenario Outline: Petstore analyzer should correctly count number of pets labeled dog
-  Given I get all pets by tag "<tag>" using the petstore api
-  When I get the total number of pets tagged "<tag>" using the petstore analyzer api
-  Then the total number of tagged pets from the analyzer api should be equal to the total of the petstore api
-
-  Examples: tags
-    | tag |
-    | dog |
-    | cat |
+Scenario: A created pet can be retrieved and deleted
+  Given I added a pet named "Ratjetoe" with tag "rat" using the petstore api
+  When I get the created pet by id using the petstore api
+  Then the retrieved pet should be equal to the created pet
+  When I delete the created pet using the petstore api
+  Then getting the created pet by id should return status code 404
 ```
+
+## Testing your own API
+
+1. **Add the spec**: put your OpenAPI file in `openapi/specs`, for example `openapi/specs/orders-api.yaml`.
+2. **Add a generator execution** in `pom.xml`, next to the petstore one:
+   ```xml
+   <execution>
+       <id>generate-orders-client</id>
+       <goals>
+           <goal>generate</goal>
+       </goals>
+       <configuration>
+           <inputSpec>${project.basedir}/openapi/specs/orders-api.yaml</inputSpec>
+           <output>${project.build.directory}/generated-sources/openapi/orders</output>
+           <apiPackage>${openapi.base-package}.orders.api</apiPackage>
+           <modelPackage>${openapi.base-package}.orders.model</modelPackage>
+           <invokerPackage>${openapi.base-package}.orders.client</invokerPackage>
+       </configuration>
+   </execution>
+   ```
+3. **Build**: `mvn compile` generates `OrdersApi` (interface) and `OrdersApiClient` (implementation), with models.
+4. **Wire it up**: copy `config/clients/PetstoreClientConfiguration.java`, then add the base URL to `application.yml` under `mb-testframeworks-java.services`.
+5. **Write scenarios**: inject the API interface into your step definitions and add a feature file.
+
+Shared generator settings (Jackson, Jakarta EE, Jersey 3, custom templates) live in `openapi/generator/java-jersey3.yaml`, so every client is generated the same way.
 
 ## Reports
 
@@ -160,15 +167,7 @@ In CI, JUnit results are published as GitHub check runs on every pipeline run. F
 2. **run-integrated-tests-petstore**: `mvn clean test -Pintegrated-petstore`
 3. **publish-allure-report** (on `main` only, also when tests fail): merges the Allure results of both jobs, restores history from the previous report, and deploys the report to GitHub Pages
 
-It triggers on pushes to `main` and `feat/**`, and can be started manually (`workflow_dispatch`). Generated clients are downloaded from GitHub Packages using the `MB_PAT` repository secret.
-
-## Branches
-
-| Branch | Purpose |
-|---|---|
-| `feat/generated-clients` | Tests using OpenAPI-generated clients |
-| `feat/manual-clients` | The same tests with hand-written clients, for comparison |
-| `*-new-scenarios` | Extended scenario sets for each approach |
+It triggers on pushes to `main` and `feat/**`, and can be started manually (`workflow_dispatch`). No secrets are needed. To publish the report from your own copy, set **Settings → Pages → Source** to **GitHub Actions**.
 
 ## License
 
