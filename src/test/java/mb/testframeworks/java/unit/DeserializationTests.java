@@ -11,21 +11,19 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import mb.demos.openapi.generated.api.client.petstore.model.Pet;
 import mb.demos.openapi.generated.api.client.petstore.model.Tag;
 import mb.testframeworks.java.config.clients.PetstoreClientConfiguration;
 import org.junit.jupiter.api.Test;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 
 import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Slf4j
 public class DeserializationTests {
-    public static Logger log = LoggerFactory.getLogger(DeserializationTests.class);
-
     public static ObjectMapper createObjectMapper() {
         return Jackson2ObjectMapperBuilder.json()
                 .serializationInclusion(JsonInclude.Include.NON_NULL)

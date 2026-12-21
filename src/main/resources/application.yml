@@ -33,7 +33,10 @@ mb-testframeworks-java:
 
   services:
     petstore-v3:
-      base-url: https://petstore3.swagger.io/api/v3
+      # Empty: start a petstore of its own in Docker (Testcontainers) for every run, so no outages or data of others.
+      # Set PETSTORE_BASE_URL to use an existing petstore, e.g. the public one: https://petstore3.swagger.io/api/v3
+      base-url: ${PETSTORE_BASE_URL:}
+      image: ${PETSTORE_IMAGE:swaggerapi/petstore3:1.0.29}
       connection-timeout: 20000
     # Sauce Labs demo web shop, used by the example UI scenarios
     saucedemo:

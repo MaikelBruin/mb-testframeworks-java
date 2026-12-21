@@ -1,11 +1,10 @@
 package mb.testframeworks.java.config;
 
 import io.cucumber.spring.ScenarioScope;
+import lombok.extern.slf4j.Slf4j;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.remote.RemoteWebDriver;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,9 +14,8 @@ import java.net.URI;
 import java.util.Map;
 
 @Configuration
+@Slf4j
 public class WebdriverConfiguration {
-    private static final Logger log = LoggerFactory.getLogger(WebdriverConfiguration.class);
-
     @Value("${mb-testframeworks-java.is-ci}")
     private boolean isCi;
 

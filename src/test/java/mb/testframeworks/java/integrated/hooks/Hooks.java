@@ -1,13 +1,12 @@
 package mb.testframeworks.java.integrated.hooks;
 
 import io.cucumber.java.*;
+import lombok.extern.slf4j.Slf4j;
 import mb.testframeworks.java.data.test.TestDataHolder;
 import mb.testframeworks.java.utils.AllureLogCollector;
 import org.assertj.core.api.SoftAssertions;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.remote.RemoteWebDriver;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.io.File;
@@ -15,8 +14,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 
+@Slf4j
 public class Hooks {
-    private static final Logger log = LoggerFactory.getLogger(Hooks.class);
     private static final String MAVEN_PROFILE = System.getProperty("maven.profile");
     private final SoftAssertions softly;
     private final TestDataHolder testDataHolder;

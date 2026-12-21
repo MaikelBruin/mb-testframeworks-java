@@ -1,6 +1,6 @@
 # TODO
 
-The three features that add the most value next, highest first.
+The features that add the most value next, highest first.
 
 ## 1. Validate API responses against the OpenAPI spec
 **Why:** the generated clients catch contract changes at compile time, but only for what the client reads. A response can still break the spec without anyone noticing: a missing required field, a wrong type or format, an undocumented status code. Validating every response against the spec that is already in `openapi/specs` turns each API scenario into a contract test, without writing extra assertions.
@@ -27,3 +27,12 @@ The three features that add the most value next, highest first.
 - [x] The same `db/schema.sql` and `db/data.sql` run on both
 - [ ] Optional: browsers in containers (Chrome and Firefox), which also enables cross-browser runs
 - [x] Pipeline job that runs the database scenarios on PostgreSQL
+
+## 4. Run the petstore from a Docker image
+**Why:** the petstore scenarios run against the public Swagger Petstore, which is shared with everyone and down now and then (all `/pet` endpoints returned a 500 in December 2026). Others change its data at any moment, and the suite's cleanup deletes their pets. Running the petstore from the official `swaggerapi/petstore3` image gives every run its own petstore: no outages, no data from others, and no need for retries.
+
+**Done when:**
+- [x] Testcontainers starts `swaggerapi/petstore3` for the petstore scenarios, like the PostgreSQL container for the database scenarios
+- [x] The public petstore remains available through configuration (e.g. an environment variable for the base URL)
+- [x] The pipeline job runs the petstore scenarios against the container
+- [x] The cleanup in `PetstoreHooks` and the retries in `Retries` are reconsidered: both stay. The cleanup gives the container and an existing petstore the same empty start, and the retries are still needed for the public petstore

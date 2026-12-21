@@ -59,6 +59,7 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
+      # Starts a petstore of its own in Docker (Testcontainers), so the run doesn't depend on the public petstore
       - name: Run integration tests for petstore
         run: |
           mvn clean test -Pintegrated-petstore -Dproperties.file=github

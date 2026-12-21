@@ -1,8 +1,7 @@
 package mb.testframeworks.java.config;
 
 import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -29,9 +28,8 @@ import javax.sql.DataSource;
  */
 @Lazy
 @Configuration
+@Slf4j
 public class DatabaseConfiguration {
-    private static final Logger log = LoggerFactory.getLogger(DatabaseConfiguration.class);
-
     @Value("${mb-testframeworks-java.database.container}")
     private String container;
 

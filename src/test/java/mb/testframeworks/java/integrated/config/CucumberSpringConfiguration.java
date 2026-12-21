@@ -1,10 +1,13 @@
 package mb.testframeworks.java.integrated.config;
 
 import io.cucumber.spring.CucumberContextConfiguration;
-import mb.testframeworks.java.TestConfig;
 import org.springframework.boot.test.context.SpringBootTest;
 
+/**
+ * Starts the Spring context for the Cucumber scenarios. Without explicit classes, {@code @SpringBootTest} uses the
+ * {@code @SpringBootConfiguration} it finds in a parent package: {@code TestFrameworkConfiguration}.
+ */
 @CucumberContextConfiguration
-@SpringBootTest(classes = {TestConfig.class}, webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 public class CucumberSpringConfiguration {
 }
