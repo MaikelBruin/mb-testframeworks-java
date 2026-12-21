@@ -17,19 +17,16 @@ mb-testframeworks-java:
     # Empty: local Chrome. Set to a Selenium Grid URL (e.g. http://localhost:4444) to run remotely.
     remote-url: ${SELENIUM_REMOTE_URL:}
 
-  # Example database. Default: embedded in-memory H2 (PostgreSQL mode) with db/schema.sql and db/data.sql.
-  # For a real database set DB_URL, DB_USERNAME, DB_PASSWORD, DB_INITIALIZE=false and add its JDBC driver to the pom.
+  # Example database: PostgreSQL.
   database:
-    # none: use the url below. postgres: start PostgreSQL in a Docker container (Testcontainers), initialized with
-    # the same scripts; url, username and password are then ignored. Set with -Pdatabase-postgres or DB_CONTAINER.
-    container: ${DB_CONTAINER:${mb-testframeworks-java.database.container-from-build}}
-    # filled in by Maven (database.container); on its own line because Maven doesn't filter inside ${...}
-    container-from-build: @database.container@
-    postgres-image: ${DB_POSTGRES_IMAGE:postgres:18-alpine}
-    url: ${DB_URL:jdbc:h2:mem:testdb;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1}
-    username: ${DB_USERNAME:sa}
+    # Empty: start PostgreSQL in Docker (Testcontainers) for every run, initialized with db/schema.sql and db/data.sql.
+    # Set DB_URL, DB_USERNAME and DB_PASSWORD to use an existing PostgreSQL database instead.
+    url: ${DB_URL:}
+    username: ${DB_USERNAME:}
     password: ${DB_PASSWORD:}
-    initialize: ${DB_INITIALIZE:true}
+    # Only for an existing database (DB_URL): run db/schema.sql and db/data.sql there at startup
+    initialize: ${DB_INITIALIZE:false}
+    image: ${DB_IMAGE:postgres:18-alpine}
 
   services:
     petstore-v3:

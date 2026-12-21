@@ -17,12 +17,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import javax.sql.DataSource;
 
 /**
- * Example database connection. By default an embedded in-memory H2 database (PostgreSQL mode) with example data,
- * so the framework runs without setup. Point it to a real database with DB_URL, DB_USERNAME and DB_PASSWORD,
- * and add that database's JDBC driver to the pom.
- * <p>
- * With {@code mb-testframeworks-java.database.container=postgres} (Maven profile {@code database-postgres}) it starts
- * a real PostgreSQL database in Docker with Testcontainers instead, initialized with the same scripts.
+ * Example database connection: PostgreSQL. By default a database of its own, started in Docker with Testcontainers
+ * and initialized with db/schema.sql and db/data.sql. With DB_URL, DB_USERNAME and DB_PASSWORD it connects to an
+ * existing PostgreSQL database instead.
  * <p>
  * The beans are lazy: scenarios that don't use the database never open a connection or start a container.
  */
@@ -30,11 +27,6 @@ import javax.sql.DataSource;
 @Configuration
 @Slf4j
 public class DatabaseConfiguration {
-    @Value("${mb-testframeworks-java.database.container}")
-    private String container;
-
-    @Value("${mb-testframeworks-java.database.postgres-image}")
-    private String postgresImage;
 
     @Value("${mb-testframeworks-java.database.url}")
     private String url;
@@ -48,21 +40,22 @@ public class DatabaseConfiguration {
     @Value("${mb-testframeworks-java.database.initialize}")
     private boolean initialize;
 
+    @Value("${mb-testframeworks-java.database.image}")
+    private String image;
+
     private PostgreSQLContainer postgres;
 
     @Bean
     public DataSource dataSource() {
-        DriverManagerDataSource dataSource = switch (container) {
-            case "none" -> {
-                log.info("connecting to database '{}' as '{}'", url, username);
-                yield new DriverManagerDataSource(url, username, password);
-            }
-            case "postgres" -> startPostgres();
-            default -> throw new IllegalStateException(
-                    "unknown mb-testframeworks-java.database.container '" + container + "': use none or postgres");
-        };
-        // a fresh container is always empty
-        if (initialize || postgres != null) {
+        DriverManagerDataSource dataSource;
+        if (url.isBlank()) {
+            dataSource = startPostgres();
+        } else {
+            log.info("connecting to database '{}' as '{}'", url, username);
+            dataSource = new DriverManagerDataSource(url, username, password);
+        }
+        // a fresh container is always empty; an existing database only when asked for
+        if (postgres != null || initialize) {
             log.info("initializing database with db/schema.sql and db/data.sql");
             DatabasePopulatorUtils.execute(
                     new ResourceDatabasePopulator(new ClassPathResource("db/schema.sql"), new ClassPathResource("db/data.sql")),
@@ -77,13 +70,12 @@ public class DatabaseConfiguration {
     }
 
     private DriverManagerDataSource startPostgres() {
-        // fail instead of falling back to H2: a green run must not hide that PostgreSQL was never tested
         if (!DockerClientFactory.instance().isDockerAvailable()) {
-            throw new IllegalStateException("PostgreSQL in a container was requested, but Docker is not available. "
-                    + "Start Docker, or run without -Pdatabase-postgres to use the embedded H2 database.");
+            throw new IllegalStateException("The database scenarios start PostgreSQL in Docker, but Docker is not available. "
+                    + "Start Docker, or set DB_URL, DB_USERNAME and DB_PASSWORD to use an existing PostgreSQL database.");
         }
-        log.info("starting PostgreSQL container '{}'", postgresImage);
-        postgres = new PostgreSQLContainer(postgresImage);
+        log.info("starting PostgreSQL container '{}'", image);
+        postgres = new PostgreSQLContainer(image);
         postgres.start();
         log.info("connecting to database '{}' as '{}'", postgres.getJdbcUrl(), postgres.getUsername());
         return new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());

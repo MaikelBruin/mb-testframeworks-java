@@ -1,14 +1,11 @@
 package mb.testframeworks.java.integrated.steps;
 
-import io.qameta.allure.Allure;
 import io.cucumber.java.After;
-import io.cucumber.java.Before;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import mb.testframeworks.java.data.db.Customer;
 import mb.testframeworks.java.data.db.CustomerRepository;
-import org.springframework.beans.factory.annotation.Value;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -24,17 +21,8 @@ public class DatabaseStepDefs {
     private Customer createdCustomer;
     private Optional<Customer> foundCustomer;
 
-    @Value("${mb-testframeworks-java.database.container}")
-    private String container;
-
     public DatabaseStepDefs(CustomerRepository customerRepository) {
         this.customerRepository = customerRepository;
-    }
-
-    /** The same scenarios run on H2 and on PostgreSQL: the parameter keeps both runs apart in one Allure report. */
-    @Before("@database")
-    public void addDatabaseParameter() {
-        Allure.parameter("database", "postgres".equals(container) ? "PostgreSQL (container)" : "configured url (default H2)");
     }
 
     @When("I look up the customer {string} in the database")
