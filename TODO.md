@@ -23,7 +23,7 @@ The three features that add the most value next, highest first.
 **Why:** the embedded H2 database keeps the framework runnable out of the box, but it isn't the database the SUTs use. SQL that works on H2 can fail on PostgreSQL. Testcontainers starts the real database (and optionally a Selenium browser) in Docker, both locally and in GitHub Actions, without any shared environment.
 
 **Done when:**
-- [ ] Maven profile/property to run the database scenarios on PostgreSQL in a container, with H2 remaining the default when Docker isn't available
-- [ ] The same `db/schema.sql` and `db/data.sql` run on both
+- [x] Maven profile/property to run the database scenarios on PostgreSQL in a container, with H2 remaining the default when Docker isn't available
+- [x] The same `db/schema.sql` and `db/data.sql` run on both
 - [ ] Optional: browsers in containers (Chrome and Firefox), which also enables cross-browser runs
-- [ ] Pipeline job that runs the database scenarios on PostgreSQL
+- [x] Pipeline job that runs the database scenarios on PostgreSQL
