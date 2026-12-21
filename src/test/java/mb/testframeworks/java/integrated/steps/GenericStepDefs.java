@@ -61,7 +61,7 @@ public class GenericStepDefs {
     @SneakyThrows
     @Given("I added a pet named {string} with tag {string} using the petstore api")
     public void iAddedAPetNamedWithTagUsingThePetstoreApi(String name, String tag) {
-        // The public petstore is shared by everyone: use a random id to avoid clashing with other users' data
+        // random id: scenarios run in parallel, and a shared petstore (PETSTORE_BASE_URL) also has data of others
         Pet pet = new Pet()
                 .id(ThreadLocalRandom.current().nextLong(1_000_000_000L, 9_000_000_000L))
                 .name(name)

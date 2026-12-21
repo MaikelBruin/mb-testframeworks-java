@@ -32,7 +32,7 @@ The features that add the most value next, highest first.
 **Why:** the petstore scenarios run against the public Swagger Petstore, which is shared with everyone and down now and then (all `/pet` endpoints returned a 500 in December 2026). Others change its data at any moment, and the suite's cleanup deletes their pets. Running the petstore from the official `swaggerapi/petstore3` image gives every run its own petstore: no outages, no data from others, and no need for retries.
 
 **Done when:**
-- [ ] Testcontainers starts `swaggerapi/petstore3` for the petstore scenarios, like the PostgreSQL container for the database scenarios
-- [ ] The public petstore remains available through configuration (e.g. an environment variable for the base URL)
-- [ ] The pipeline job runs the petstore scenarios against the container
-- [ ] The cleanup in `PetstoreHooks` and the retries in `Retries` are reconsidered: probably unnecessary against a fresh container
+- [x] Testcontainers starts `swaggerapi/petstore3` for the petstore scenarios, like the PostgreSQL container for the database scenarios
+- [x] The public petstore remains available through configuration (e.g. an environment variable for the base URL)
+- [x] The pipeline job runs the petstore scenarios against the container
+- [x] The cleanup in `PetstoreHooks` and the retries in `Retries` are reconsidered: both stay. The cleanup gives the container and an existing petstore the same empty start, and the retries are still needed for the public petstore

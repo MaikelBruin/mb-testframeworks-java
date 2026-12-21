@@ -6,7 +6,7 @@ import java.util.concurrent.Callable;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Retries calls to shared demo services (such as the public petstore) that fail now and then.
+ * Retries calls to services that fail now and then, such as the public petstore (PETSTORE_BASE_URL).
  */
 @Slf4j
 public final class Retries {

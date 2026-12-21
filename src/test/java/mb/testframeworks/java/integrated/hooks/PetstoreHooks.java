@@ -19,7 +19,9 @@ import static mb.testframeworks.java.utils.Retries.withRetries;
  * also call the petstore in runs without petstore scenarios. Instead every petstore scenario passes this hook, and only
  * the first one does the cleanup. The others wait for it, also when scenarios run in parallel.
  * <p>
- * Note: the configured petstore is the public demo by default, so this also deletes pets that other people added.
+ * By default the petstore is a fresh container, which comes with example pets: deleting those makes the scenarios start
+ * from the same empty petstore as with an existing petstore. Note: with PETSTORE_BASE_URL set to the public petstore,
+ * this also deletes pets that other people added.
  */
 @Slf4j
 public class PetstoreHooks {

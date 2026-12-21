@@ -1,8 +1,8 @@
 @all
 @petstore
 Feature: Petstore scenarios
-  Example scenarios against the public Swagger Petstore (https://petstore3.swagger.io),
-  using the API client that is generated from openapi/specs/petstore-api.yaml during the build.
+  Example scenarios against a Swagger Petstore of their own, started in Docker (swaggerapi/petstore3),
+  or the petstore in PETSTORE_BASE_URL, using the API client that is generated from openapi/specs/petstore-api.yaml during the build.
 
   Scenario: Get available pets
     Given I added a pet named "Bello" with tag "dog" using the petstore api

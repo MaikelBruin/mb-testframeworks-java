@@ -9,7 +9,7 @@
 
 A **ready-to-use** test automation framework for API and UI testing, built to the same standards as production code. Clone it, drop in the OpenAPI spec of the service you want to test, and start writing scenarios. API clients are generated during the build, Cucumber and Spring are wired up, and the pipeline publishes an Allure report.
 
-No accounts, tokens or private registries are needed: `mvn test` works straight after cloning.
+No accounts, tokens or private registries are needed: `mvn test` works straight after cloning, with Docker running for the API scenarios.
 
 > Looking for the showcase version, with extra demo services and a comparison of generated vs. hand-written clients? See [mb-demo-testframework-java](https://github.com/MaikelBruin/mb-demo-testframework-java).
 
@@ -17,6 +17,7 @@ No accounts, tokens or private registries are needed: `mvn test` works straight 
 
 - **API clients generated from specs in the repo**: the [openapi-generator-maven-plugin](https://github.com/OpenAPITools/openapi-generator/tree/master/modules/openapi-generator-maven-plugin) turns every spec in `openapi/specs` into a typed Java client during the build. There are no hand-written HTTP calls, and a contract change shows up as a compile error.
 - **UI tests with page objects**: Selenium WebDriver scenarios against the [Sauce Labs demo shop](https://www.saucedemo.com), with explicit waits, one browser per scenario, headless Chrome in CI, optional Selenium Grid, and a screenshot in the report when a scenario fails.
+- **API tests against a service of their own**: the petstore scenarios start the [Swagger Petstore](https://github.com/swagger-api/swagger-petstore) in Docker with [Testcontainers](https://testcontainers.com/), so every run has its own petstore: no outages and no data of others. Point them to an existing petstore with `PETSTORE_BASE_URL`.
 - **Database access**: an example database connection with Spring JDBC (`JdbcClient`), configured in `application.yml`. It runs on an embedded H2 database out of the box, on PostgreSQL in a Docker container with Testcontainers (`-Pdatabase-postgres`), or on a real database configured with environment variables.
 - **Spring dependency injection**: clients, WebDriver, ObjectMapper and soft assertions are Spring beans, shared between step definitions with scenario scope.
 - **Works without configuration**: sensible defaults in `application.yml`, which you can override with environment variables or a property file.
@@ -91,6 +92,7 @@ properties/                 # Optional property files per run context (github.pr
 
 - JDK 21
 - Maven 3.9+
+- Docker (for the petstore scenarios, and the database scenarios on PostgreSQL)
 - Chrome (for UI scenarios)
 - Recommended IntelliJ plugins: *Cucumber for Java*, *Gherkin* (JetBrains)
 
@@ -112,6 +114,8 @@ Everything has a default, so no setup is needed. To override a setting, use an e
 | `IS_CI` | `false` | Runs the browser headless when `true` |
 | `CHROME_VERSION` | `stable` | Chrome version for UI tests in CI |
 | `SELENIUM_REMOTE_URL` | *(empty)* | Selenium Grid URL; empty means a local Chrome |
+| `PETSTORE_BASE_URL` | *(empty)* | Petstore to test; empty starts one in Docker with Testcontainers. E.g. `https://petstore3.swagger.io/api/v3` for the public one |
+| `PETSTORE_IMAGE` | `swaggerapi/petstore3:1.0.29` | Docker image of the petstore when `PETSTORE_BASE_URL` is empty |
 | `SAUCEDEMO_PASSWORD` | `secret_sauce` | Password of the saucedemo demo users |
 | `DB_URL` | embedded H2 (in memory) | JDBC URL of the test database |
 | `DB_USERNAME` / `DB_PASSWORD` | `sa` / *(empty)* | Database credentials |
@@ -127,7 +131,7 @@ To use another property file, pass `-Dproperties.file=<name>` (CI uses `github`)
 |---|---|
 | `mvn clean test -Punit` | Unit tests for the framework itself |
 | `mvn clean test -Pintegrated` | All scenarios tagged `@all`, excluding `@devUtils` |
-| `mvn clean test -Pintegrated-petstore` | Petstore scenarios only |
+| `mvn clean test -Pintegrated-petstore` | Petstore scenarios only (needs Docker) |
 | `mvn clean test -Pintegrated-ui` | UI scenarios only (needs Chrome) |
 | `mvn clean test -Pintegrated-database` | Database scenarios only (embedded H2) |
 | `mvn clean test -Pintegrated-database,database-postgres` | Database scenarios on PostgreSQL in Docker (Testcontainers) |
@@ -182,6 +186,18 @@ Scenario: A created pet can be retrieved and deleted
 
 Shared generator settings (Jackson, Jakarta EE, Jersey 3) live in `openapi/generator/java-jersey3.yaml`, so every client is generated the same way.
 
+## The petstore in Docker
+
+The petstore scenarios don't use the public [Swagger Petstore](https://petstore3.swagger.io): it is shared with everyone, others change its data at any moment, and it is down now and then. Instead, [Testcontainers](https://testcontainers.com/) starts the official `swaggerapi/petstore3` image for the first petstore scenario of a run, and removes it afterwards. Runs without petstore scenarios don't start it.
+
+Before the first petstore scenario, `PetstoreHooks` deletes all pets, so the scenarios always start from an empty petstore. Without Docker the petstore scenarios fail with a clear message. To test an existing petstore instead, set `PETSTORE_BASE_URL`:
+
+```bash
+PETSTORE_BASE_URL=https://petstore3.swagger.io/api/v3 mvn test -Pintegrated-petstore
+```
+
+This also deletes all pets in that petstore. Calls are retried a few times (`utils/Retries`), because the public petstore fails now and then.
+
 ## Running the database scenarios on PostgreSQL
 
 The database scenarios use an embedded H2 database by default, so they run without any setup. H2 runs in PostgreSQL mode, but it isn't PostgreSQL: to run the same scenarios on a real PostgreSQL database, add the `database-postgres` profile:
@@ -190,7 +206,7 @@ The database scenarios use an embedded H2 database by default, so they run witho
 mvn test -Pintegrated-database,database-postgres
 ```
 
-[Testcontainers](https://testcontainers.com/) then starts PostgreSQL (`postgres:18-alpine`, override with `DB_POSTGRES_IMAGE`) in Docker, runs the same `db/schema.sql` and `db/data.sql`, and removes the container afterwards. This needs a running Docker. Without Docker the run fails with a clear message instead of silently falling back to H2. Without the profile, Docker is never needed. You can also choose at runtime with `DB_CONTAINER=postgres` or `DB_CONTAINER=none`.
+[Testcontainers](https://testcontainers.com/) then starts PostgreSQL (`postgres:18-alpine`, override with `DB_POSTGRES_IMAGE`) in Docker, runs the same `db/schema.sql` and `db/data.sql`, and removes the container afterwards. This needs a running Docker. Without Docker the run fails with a clear message instead of silently falling back to H2. Without the profile, the database scenarios never need Docker. You can also choose at runtime with `DB_CONTAINER=postgres` or `DB_CONTAINER=none`.
 
 In the Allure report, each database scenario has a `database` parameter, so the H2 and PostgreSQL runs are shown side by side.
 
@@ -218,7 +234,7 @@ In CI, JUnit results are published as GitHub check runs on every pipeline run. F
 [`.github/workflows/test-pipeline.yml`](.github/workflows/test-pipeline.yml) runs four test jobs in parallel, followed by a publish job:
 
 1. **run-unit-tests**: `mvn clean test -Punit`
-2. **run-integrated-tests-petstore**: `mvn clean test -Pintegrated-petstore`
+2. **run-integrated-tests-petstore**: `mvn clean test -Pintegrated-petstore` (petstore in Docker)
 3. **run-integrated-tests-database**: `mvn clean test -Pintegrated-database`, twice: on embedded H2 and on PostgreSQL in a container (`-Pdatabase-postgres`)
 4. **run-integrated-tests-ui**: `mvn clean test -Pintegrated-ui` (headless Chrome)
 5. **publish-allure-report** (on `main` only, also when tests fail): merges the Allure results of all test jobs, restores history from the previous report, and deploys the report to GitHub Pages
