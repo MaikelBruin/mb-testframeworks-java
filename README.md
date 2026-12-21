@@ -17,7 +17,7 @@ No accounts, tokens or private registries are needed: `mvn test` works straight 
 
 - **API clients generated from specs in the repo**: the [openapi-generator-maven-plugin](https://github.com/OpenAPITools/openapi-generator/tree/master/modules/openapi-generator-maven-plugin) turns every spec in `openapi/specs` into a typed Java client during the build. There are no hand-written HTTP calls, and a contract change shows up as a compile error.
 - **UI tests with page objects**: Selenium WebDriver scenarios against the [Sauce Labs demo shop](https://www.saucedemo.com), with explicit waits, one browser per scenario, headless Chrome in CI, optional Selenium Grid, and a screenshot in the report when a scenario fails.
-- **Database access**: an example database connection with Spring JDBC (`JdbcClient`), configured in `application.yml`. It runs on an embedded H2 database out of the box and can point to a real database with environment variables.
+- **Database access**: an example database connection with Spring JDBC (`JdbcClient`), configured in `application.yml`. It runs on an embedded H2 database out of the box, on PostgreSQL in a Docker container with Testcontainers (`-Pdatabase-postgres`), or on a real database configured with environment variables.
 - **Spring dependency injection**: clients, WebDriver, ObjectMapper and soft assertions are Spring beans, shared between step definitions with scenario scope.
 - **Works without configuration**: sensible defaults in `application.yml`, which you can override with environment variables or a property file.
 - **Environment-driven configuration**: Spring profiles (`tst`, `acc`) separate environment-specific settings.
@@ -116,6 +116,8 @@ Everything has a default, so no setup is needed. To override a setting, use an e
 | `DB_URL` | embedded H2 (in memory) | JDBC URL of the test database |
 | `DB_USERNAME` / `DB_PASSWORD` | `sa` / *(empty)* | Database credentials |
 | `DB_INITIALIZE` | `true` | Run `db/schema.sql` and `db/data.sql` at startup; set `false` for a real database |
+| `DB_CONTAINER` | `none` (`postgres` with `-Pdatabase-postgres`) | `postgres` starts PostgreSQL in Docker with Testcontainers instead of using `DB_URL` |
+| `DB_POSTGRES_IMAGE` | `postgres:18-alpine` | Docker image for `DB_CONTAINER=postgres` |
 
 To use another property file, pass `-Dproperties.file=<name>` (CI uses `github`).
 
@@ -127,7 +129,8 @@ To use another property file, pass `-Dproperties.file=<name>` (CI uses `github`)
 | `mvn clean test -Pintegrated` | All scenarios tagged `@all`, excluding `@devUtils` |
 | `mvn clean test -Pintegrated-petstore` | Petstore scenarios only |
 | `mvn clean test -Pintegrated-ui` | UI scenarios only (needs Chrome) |
-| `mvn clean test -Pintegrated-database` | Database scenarios only |
+| `mvn clean test -Pintegrated-database` | Database scenarios only (embedded H2) |
+| `mvn clean test -Pintegrated-database,database-postgres` | Database scenarios on PostgreSQL in Docker (Testcontainers) |
 | `mvn clean test -Pintegrated-custom -DTAGS="@petstore"` | Any Cucumber tag expression |
 
 Scenarios run **in parallel** (4 threads, set in `src/test/resources/junit-platform.properties`). To debug a single run sequentially, add `-Dcucumber.execution.parallel.enabled=false`.
@@ -179,6 +182,18 @@ Scenario: A created pet can be retrieved and deleted
 
 Shared generator settings (Jackson, Jakarta EE, Jersey 3) live in `openapi/generator/java-jersey3.yaml`, so every client is generated the same way.
 
+## Running the database scenarios on PostgreSQL
+
+The database scenarios use an embedded H2 database by default, so they run without any setup. H2 runs in PostgreSQL mode, but it isn't PostgreSQL: to run the same scenarios on a real PostgreSQL database, add the `database-postgres` profile:
+
+```bash
+mvn test -Pintegrated-database,database-postgres
+```
+
+[Testcontainers](https://testcontainers.com/) then starts PostgreSQL (`postgres:18-alpine`, override with `DB_POSTGRES_IMAGE`) in Docker, runs the same `db/schema.sql` and `db/data.sql`, and removes the container afterwards. This needs a running Docker. Without Docker the run fails with a clear message instead of silently falling back to H2. Without the profile, Docker is never needed. You can also choose at runtime with `DB_CONTAINER=postgres` or `DB_CONTAINER=none`.
+
+In the Allure report, each database scenario has a `database` parameter, so the H2 and PostgreSQL runs are shown side by side.
+
 ## Connecting to your own database
 
 1. Add the JDBC driver to `pom.xml`, for example `org.postgresql:postgresql`.
@@ -204,7 +219,7 @@ In CI, JUnit results are published as GitHub check runs on every pipeline run. F
 
 1. **run-unit-tests**: `mvn clean test -Punit`
 2. **run-integrated-tests-petstore**: `mvn clean test -Pintegrated-petstore`
-3. **run-integrated-tests-database**: `mvn clean test -Pintegrated-database` (embedded H2)
+3. **run-integrated-tests-database**: `mvn clean test -Pintegrated-database`, twice: on embedded H2 and on PostgreSQL in a container (`-Pdatabase-postgres`)
 4. **run-integrated-tests-ui**: `mvn clean test -Pintegrated-ui` (headless Chrome)
 5. **publish-allure-report** (on `main` only, also when tests fail): merges the Allure results of all test jobs, restores history from the previous report, and deploys the report to GitHub Pages
 

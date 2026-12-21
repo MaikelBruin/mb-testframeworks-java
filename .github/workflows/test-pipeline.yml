@@ -78,8 +78,18 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # The same database scenarios on the embedded H2 database and on PostgreSQL in a Docker container (Testcontainers).
   run-integrated-tests-database:
+    name: run-integrated-tests-database (${{ matrix.database }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - database: h2
+            profiles: integrated-database
+          - database: postgres
+            profiles: integrated-database,database-postgres
     steps:
       - uses: actions/checkout@v4
       - name: Set up Java
@@ -88,21 +98,21 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
-      - name: Run database tests (embedded H2)
+      - name: Run database tests (${{ matrix.database }})
         run: |
-          mvn clean test -Pintegrated-database -Dproperties.file=github
+          mvn clean test -P${{ matrix.profiles }} -Dproperties.file=github
       - name: Publish Integrated Test Report - Database
         uses: dorny/test-reporter@v2
         if: ${{ !cancelled() }}
         with:
-          name: Maven Surefire Integrated Test Report - Database
+          name: Maven Surefire Integrated Test Report - Database (${{ matrix.database }})
           path: target/*-reports/*.xml
           reporter: java-junit
       - name: Upload Allure results
         uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: allure-results-database
+          name: allure-results-database-${{ matrix.database }}
           path: target/allure-results
           if-no-files-found: warn
           retention-days: 7
