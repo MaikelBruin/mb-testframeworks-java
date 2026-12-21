@@ -5,6 +5,7 @@ Feature: Petstore scenarios
   using the API client that is generated from openapi/specs/petstore-api.yaml during the build.
 
   Scenario: Get available pets
+    Given I added a pet named "Bello" with tag "dog" using the petstore api
     When I get all pets with status "available" using the petstore api
     Then the petstore get pets by status response should not be null
     And every pet in the response should have status "available"
