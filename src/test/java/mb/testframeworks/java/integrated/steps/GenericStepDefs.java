@@ -5,13 +5,12 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import mb.demos.openapi.generated.api.client.petstore.api.PetApi;
 import mb.demos.openapi.generated.api.client.petstore.client.ApiException;
 import mb.demos.openapi.generated.api.client.petstore.model.Pet;
 import mb.demos.openapi.generated.api.client.petstore.model.Tag;
 import mb.testframeworks.java.data.test.TestDataHolder;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -20,9 +19,8 @@ import static mb.testframeworks.java.utils.Retries.withRetries;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+@Slf4j
 public class GenericStepDefs {
-    private static final Logger log = LoggerFactory.getLogger(GenericStepDefs.class);
-
     private final TestDataHolder testDataHolder;
     private final PetApi petApi;
     private final ObjectMapper objectMapper;

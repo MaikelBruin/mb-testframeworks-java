@@ -1,11 +1,10 @@
 package mb.testframeworks.java.integrated.hooks;
 
 import io.cucumber.java.Before;
+import lombok.extern.slf4j.Slf4j;
 import mb.demos.openapi.generated.api.client.petstore.api.PetApi;
 import mb.demos.openapi.generated.api.client.petstore.client.ApiException;
 import mb.demos.openapi.generated.api.client.petstore.model.Pet;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
 import java.util.List;
@@ -22,8 +21,8 @@ import static mb.testframeworks.java.utils.Retries.withRetries;
  * <p>
  * Note: the configured petstore is the public demo by default, so this also deletes pets that other people added.
  */
+@Slf4j
 public class PetstoreHooks {
-    private static final Logger log = LoggerFactory.getLogger(PetstoreHooks.class);
     private static boolean cleanedUp;
 
     private final PetApi petApi;

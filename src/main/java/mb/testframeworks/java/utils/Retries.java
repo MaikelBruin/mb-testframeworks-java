@@ -1,16 +1,15 @@
 package mb.testframeworks.java.utils;
 
 import lombok.SneakyThrows;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.Callable;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Retries calls to shared demo services (such as the public petstore) that fail now and then.
  */
+@Slf4j
 public final class Retries {
-    private static final Logger log = LoggerFactory.getLogger(Retries.class);
     private static final int MAX_RETRIES = 5;
     private static final long RETRY_DELAY_MS = 2000;
 

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.deser.DeserializationProblemHandler;
 import com.fasterxml.jackson.databind.deser.ValueInstantiator;
+import lombok.extern.slf4j.Slf4j;
 import mb.demos.openapi.generated.api.client.petstore.api.PetApi;
 import mb.demos.openapi.generated.api.client.petstore.client.ApiClient;
 import mb.demos.openapi.generated.api.client.petstore.model.Tag;
@@ -13,8 +14,6 @@ import mb.testframeworks.java.utils.JerseyRequestFilter;
 import org.glassfish.jersey.client.JerseyClient;
 import org.glassfish.jersey.client.JerseyClientBuilder;
 import org.glassfish.jersey.jackson.internal.jackson.jaxrs.json.JacksonJsonProvider;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,9 +21,8 @@ import org.springframework.context.annotation.Configuration;
 import java.io.IOException;
 
 @Configuration
+@Slf4j
 public class PetstoreClientConfiguration {
-
-    private static final Logger log = LoggerFactory.getLogger(PetstoreClientConfiguration.class);
 
     @Value("${mb-testframeworks-java.services.petstore-v3.base-url}")
     private String baseUrl;
