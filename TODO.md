@@ -25,8 +25,9 @@ The features that add the most value next, highest first.
 **Done when:**
 - [x] Maven profile/property to run the database scenarios on PostgreSQL in a container, with H2 remaining the default when Docker isn't available
 - [x] The same `db/schema.sql` and `db/data.sql` run on both
-- [ ] Optional: browsers in containers (Chrome and Firefox), which also enables cross-browser runs
+- [x] Optional: browsers in containers (Chrome and Firefox), which also enables cross-browser runs
 - [x] Pipeline job that runs the database scenarios on PostgreSQL
+- [x] Later: H2 removed, PostgreSQL in Docker is now the only database (Docker is required)
 
 ## 4. Run the petstore from a Docker image
 **Why:** the petstore scenarios run against the public Swagger Petstore, which is shared with everyone and down now and then (all `/pet` endpoints returned a 500 in December 2026). Others change its data at any moment, and the suite's cleanup deletes their pets. Running the petstore from the official `swaggerapi/petstore3` image gives every run its own petstore: no outages, no data from others, and no need for retries.

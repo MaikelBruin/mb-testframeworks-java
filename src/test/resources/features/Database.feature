@@ -1,7 +1,7 @@
 @all
 @database
 Feature: Example database scenarios
-  Uses the database configured in application.yml: by default an embedded H2 database with example data.
+  Uses the database configured in application.yml: by default PostgreSQL in Docker, with example data.
 
   Scenario: A reference customer can be read from the database
     When I look up the customer "standard_customer" in the database

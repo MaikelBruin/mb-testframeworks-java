@@ -79,18 +79,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  # The same database scenarios on the embedded H2 database and on PostgreSQL in a Docker container (Testcontainers).
   run-integrated-tests-database:
-    name: run-integrated-tests-database (${{ matrix.database }})
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - database: h2
-            profiles: integrated-database
-          - database: postgres
-            profiles: integrated-database,database-postgres
     steps:
       - uses: actions/checkout@v4
       - name: Set up Java
@@ -99,27 +89,34 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
-      - name: Run database tests (${{ matrix.database }})
+      # Starts PostgreSQL in Docker (Testcontainers)
+      - name: Run database tests
         run: |
-          mvn clean test -P${{ matrix.profiles }} -Dproperties.file=github
+          mvn clean test -Pintegrated-database -Dproperties.file=github
       - name: Publish Integrated Test Report - Database
         uses: dorny/test-reporter@v2
         if: ${{ !cancelled() }}
         with:
-          name: Maven Surefire Integrated Test Report - Database (${{ matrix.database }})
+          name: Maven Surefire Integrated Test Report - Database
           path: target/*-reports/*.xml
           reporter: java-junit
       - name: Upload Allure results
         uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: allure-results-database-${{ matrix.database }}
+          name: allure-results-database
           path: target/allure-results
           if-no-files-found: warn
           retention-days: 7
 
+  # The same UI scenarios in Chrome and in Firefox, each in a browser container (Testcontainers).
   run-integrated-tests-ui:
+    name: run-integrated-tests-ui (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
     steps:
       - uses: actions/checkout@v4
       - name: Set up Java
@@ -128,21 +125,23 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
-      - name: Run UI tests (Selenium, headless Chrome)
+      - name: Run UI tests (${{ matrix.browser }} in Docker)
+        env:
+          BROWSER: ${{ matrix.browser }}
         run: |
           mvn clean test -Pintegrated-ui -Dproperties.file=github
       - name: Publish Integrated Test Report - UI
         uses: dorny/test-reporter@v2
         if: ${{ !cancelled() }}
         with:
-          name: Maven Surefire Integrated Test Report - UI
+          name: Maven Surefire Integrated Test Report - UI (${{ matrix.browser }})
           path: target/*-reports/*.xml
           reporter: java-junit
       - name: Upload Allure results
         uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: allure-results-ui
+          name: allure-results-ui-${{ matrix.browser }}
           path: target/allure-results
           if-no-files-found: warn
           retention-days: 7

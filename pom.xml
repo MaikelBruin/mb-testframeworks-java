@@ -57,7 +57,6 @@
         <testcontainers.version>2.0.5</testcontainers.version>
         <postgresql.version>42.7.15</postgresql.version>
         <!-- Runtime dependencies of the generated API clients -->
-        <h2.version>2.5.252</h2.version>
         <jsr305.version>3.0.2</jsr305.version>
         <jakarta-annotation.version>2.1.1</jakarta-annotation.version>
         <!-- END Versions -->
@@ -69,9 +68,6 @@
         <!-- Base package of all generated API clients; each client adds its own sub package -->
         <openapi.base-package>mb.demos.openapi.generated.api.client</openapi.base-package>
         <maven.profile>placeholder</maven.profile>
-        <!-- Database the database scenarios run on: none = the configured url (default: embedded H2),
-             postgres = PostgreSQL in a Docker container (Testcontainers). Set to postgres by the database-postgres profile. -->
-        <database.container>none</database.container>
         <!--  END Testing properties -->
     </properties>
 
@@ -297,18 +293,11 @@
         </dependency>
         <!-- END self-managed public dependencies -->
 
-        <!-- Database: Spring JDBC (version from spring-framework-bom) + embedded H2 for the example database,
-             PostgreSQL in a container with Testcontainers (-Pdatabase-postgres).
-             For another database, add its JDBC driver here -->
+        <!-- Database: Spring JDBC (version from spring-framework-bom) and PostgreSQL, by default started in Docker
+             with Testcontainers -->
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-jdbc</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <version>${h2.version}</version>
-            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -406,14 +395,6 @@
                 <maven.profile>integrated</maven.profile>
                 <!--suppress UnresolvedMavenProperty -->
                 <cucumber.filter.tags>@database and not @devUtils</cucumber.filter.tags>
-            </properties>
-        </profile>
-        <!-- Combine with a test profile to run the database scenarios on PostgreSQL in a Docker container,
-             e.g. mvn test -Pintegrated-database,database-postgres. Needs a running Docker. -->
-        <profile>
-            <id>database-postgres</id>
-            <properties>
-                <database.container>postgres</database.container>
             </properties>
         </profile>
         <profile>
