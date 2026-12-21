@@ -25,7 +25,7 @@ The features that add the most value next, highest first.
 **Done when:**
 - [x] Maven profile/property to run the database scenarios on PostgreSQL in a container, with H2 remaining the default when Docker isn't available
 - [x] The same `db/schema.sql` and `db/data.sql` run on both
-- [ ] Optional: browsers in containers (Chrome and Firefox), which also enables cross-browser runs
+- [x] Optional: browsers in containers (Chrome and Firefox), which also enables cross-browser runs
 - [x] Pipeline job that runs the database scenarios on PostgreSQL
 - [x] Later: H2 removed, PostgreSQL in Docker is now the only database (Docker is required)
 

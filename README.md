@@ -16,7 +16,7 @@ No accounts, tokens or private registries are needed: `mvn test` works straight 
 ## Highlights
 
 - **API clients generated from specs in the repo**: the [openapi-generator-maven-plugin](https://github.com/OpenAPITools/openapi-generator/tree/master/modules/openapi-generator-maven-plugin) turns every spec in `openapi/specs` into a typed Java client during the build. There are no hand-written HTTP calls, and a contract change shows up as a compile error.
-- **UI tests with page objects**: Selenium WebDriver scenarios against the [Sauce Labs demo shop](https://www.saucedemo.com), with explicit waits, one browser per scenario, headless Chrome in CI, optional Selenium Grid, and a screenshot in the report when a scenario fails.
+- **UI tests with page objects**: Selenium WebDriver scenarios against the [Sauce Labs demo shop](https://www.saucedemo.com), with explicit waits, one browser per scenario, Chrome or Firefox in Docker (or a Selenium Grid or a local browser), and a screenshot in the report when a scenario fails.
 - **API tests against a service of their own**: the petstore scenarios start the [Swagger Petstore](https://github.com/swagger-api/swagger-petstore) in Docker with [Testcontainers](https://testcontainers.com/), so every run has its own petstore: no outages and no data of others. Point them to an existing petstore with `PETSTORE_BASE_URL`.
 - **Database access**: an example database connection with Spring JDBC (`JdbcClient`), configured in `application.yml`. It runs on PostgreSQL: by default a database of its own in Docker with Testcontainers, or an existing database configured with environment variables.
 - **Spring dependency injection**: clients, WebDriver, ObjectMapper and soft assertions are Spring beans, shared between step definitions with scenario scope.
@@ -92,8 +92,7 @@ properties/                 # Optional property files per run context (github.pr
 
 - JDK 21
 - Maven 3.9+
-- Docker (for the petstore and database scenarios)
-- Chrome (for UI scenarios)
+- Docker (for the petstore, database and UI scenarios)
 - Recommended IntelliJ plugins: *Cucumber for Java*, *Gherkin* (JetBrains)
 
 ### Build
@@ -111,9 +110,11 @@ Everything has a default, so no setup is needed. To override a setting, use an e
 | Variable | Default | Meaning |
 |---|---|---|
 | `TEST_ENV` | `tst` | Spring profile, selects `application-<env>.yml` |
-| `IS_CI` | `false` | Runs the browser headless when `true` |
-| `CHROME_VERSION` | `stable` | Chrome version for UI tests in CI |
-| `SELENIUM_REMOTE_URL` | *(empty)* | Selenium Grid URL; empty means a local Chrome |
+| `IS_CI` | `false` | Runs a local browser (`BROWSER_LOCAL=true`) headless when `true` |
+| `BROWSER` | `chrome` | Browser for the UI scenarios: `chrome` or `firefox` |
+| `SELENIUM_REMOTE_URL` | *(empty)* | Selenium Grid URL; empty starts the browser in Docker with Testcontainers |
+| `BROWSER_LOCAL` | `false` | `true` uses a browser installed on this machine instead, e.g. for debugging |
+| `CHROME_IMAGE` / `FIREFOX_IMAGE` | `selenium/standalone-chrome:4.55.0-20261212` / `selenium/standalone-firefox:4.55.0-20261212` | Docker image of the browser |
 | `PETSTORE_BASE_URL` | *(empty)* | Petstore to test; empty starts one in Docker with Testcontainers. E.g. `https://petstore3.swagger.io/api/v3` for the public one |
 | `PETSTORE_IMAGE` | `swaggerapi/petstore3:1.0.29` | Docker image of the petstore when `PETSTORE_BASE_URL` is empty |
 | `SAUCEDEMO_PASSWORD` | `secret_sauce` | Password of the saucedemo demo users |
@@ -131,7 +132,8 @@ To use another property file, pass `-Dproperties.file=<name>` (CI uses `github`)
 | `mvn clean test -Punit` | Unit tests for the framework itself |
 | `mvn clean test -Pintegrated` | All scenarios tagged `@all`, excluding `@devUtils` |
 | `mvn clean test -Pintegrated-petstore` | Petstore scenarios only (needs Docker) |
-| `mvn clean test -Pintegrated-ui` | UI scenarios only (needs Chrome) |
+| `mvn clean test -Pintegrated-ui` | UI scenarios only, in Chrome (needs Docker) |
+| `BROWSER=firefox mvn clean test -Pintegrated-ui` | UI scenarios only, in Firefox |
 | `mvn clean test -Pintegrated-database` | Database scenarios only (needs Docker) |
 | `mvn clean test -Pintegrated-custom -DTAGS="@petstore"` | Any Cucumber tag expression |
 
@@ -196,6 +198,12 @@ PETSTORE_BASE_URL=https://petstore3.swagger.io/api/v3 mvn test -Pintegrated-pets
 
 This also deletes all pets in that petstore. Calls are retried a few times (`utils/Retries`), because the public petstore fails now and then.
 
+## The browser in Docker
+
+The UI scenarios run in Chrome (default) or Firefox (`BROWSER=firefox`). [Testcontainers](https://testcontainers.com/) starts the official Selenium image of that browser in Docker for the first UI scenario of a run, and removes it afterwards. The browser version is pinned in the image, so every machine and the pipeline run the same version. One container serves all parallel scenarios, each with its own browser session. Runs without UI scenarios don't start it.
+
+The log shows a link to watch the browser live (noVNC), e.g. `watch the browser at http://localhost:58853/?autoconnect=1&resize=scale`. To debug in a browser on your own machine instead, set `BROWSER_LOCAL=true`. To use a Selenium Grid, set `SELENIUM_REMOTE_URL`.
+
 ## The database in Docker
 
 The database scenarios run on PostgreSQL. [Testcontainers](https://testcontainers.com/) starts `postgres:18-alpine` (override with `DB_IMAGE`) in Docker for the first database scenario of a run, runs `db/schema.sql` and `db/data.sql`, and removes the container afterwards. Runs without database scenarios don't start it. Without Docker the database scenarios fail with a clear message.
@@ -225,7 +233,7 @@ In CI, JUnit results are published as GitHub check runs on every pipeline run. F
 1. **run-unit-tests**: `mvn clean test -Punit`
 2. **run-integrated-tests-petstore**: `mvn clean test -Pintegrated-petstore` (petstore in Docker)
 3. **run-integrated-tests-database**: `mvn clean test -Pintegrated-database` (PostgreSQL in Docker)
-4. **run-integrated-tests-ui**: `mvn clean test -Pintegrated-ui` (headless Chrome)
+4. **run-integrated-tests-ui**: `mvn clean test -Pintegrated-ui`, twice: in Chrome and in Firefox, each in Docker
 5. **publish-allure-report** (on `main` only, also when tests fail): merges the Allure results of all test jobs, restores history from the previous report, and deploys the report to GitHub Pages
 
 It triggers on pushes to `main` and `feat/**`, and can be started manually (`workflow_dispatch`). A nightly scheduled run is prepared but disabled: uncomment the `schedule` trigger in the workflow to enable it. No secrets are needed. To publish the report from your own copy, set **Settings → Pages → Source** to **GitHub Actions**.

@@ -1,6 +1,7 @@
 package mb.testframeworks.java.integrated.hooks;
 
 import io.cucumber.java.*;
+import io.qameta.allure.Allure;
 import lombok.extern.slf4j.Slf4j;
 import mb.testframeworks.java.data.test.TestDataHolder;
 import mb.testframeworks.java.utils.AllureLogCollector;
@@ -26,6 +27,9 @@ public class Hooks {
 
     @Value("${mb-testframeworks-java.is-ci}")
     private boolean isCi;
+
+    @Value("${mb-testframeworks-java.webdriver.browser}")
+    private String browser;
 
     public Hooks(SoftAssertions softly, TestDataHolder testDataHolder, RemoteWebDriver driver) {
         this.softly = softly;
@@ -55,6 +59,12 @@ public class Hooks {
     public void afterScenario(Scenario scenario) {
         log.info("Running after scenario...");
         if (isCi) AllureLogCollector.flushToAllure();
+    }
+
+    /** The same UI scenarios run in Chrome and Firefox: the parameter keeps both runs apart in one Allure report. */
+    @Before("@testType.ui")
+    public void addBrowserParameter() {
+        Allure.parameter("browser", browser);
     }
 
     @After("@testType.ui")

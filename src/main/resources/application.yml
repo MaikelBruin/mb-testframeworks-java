@@ -13,9 +13,15 @@ logging:
 mb-testframeworks-java:
   is-ci: ${IS_CI:false}
   webdriver:
-    chromeVersion: ${CHROME_VERSION:stable}
-    # Empty: local Chrome. Set to a Selenium Grid URL (e.g. http://localhost:4444) to run remotely.
+    # chrome or firefox
+    browser: ${BROWSER:chrome}
+    # By default the browser runs in Docker (Testcontainers), from the image below: the same browser version everywhere.
+    # Set SELENIUM_REMOTE_URL to a Selenium Grid (e.g. http://localhost:4444) to run there instead,
+    # or BROWSER_LOCAL=true to use a browser installed on this machine (headless when IS_CI=true), e.g. for debugging.
     remote-url: ${SELENIUM_REMOTE_URL:}
+    local: ${BROWSER_LOCAL:false}
+    chrome-image: ${CHROME_IMAGE:selenium/standalone-chrome:4.55.0-20261212}
+    firefox-image: ${FIREFOX_IMAGE:selenium/standalone-firefox:4.55.0-20261212}
 
   # Example database: PostgreSQL.
   database:
